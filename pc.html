@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b57d0">
+<link rel="manifest" href="pc.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>광고비 PC</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;background:#eef1f5;color:#111;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;display:flex;align-items:center;gap:16px;padding:12px 22px;background:#fff;border-bottom:1px solid #dde2ea}
+header h1{margin:0;font-size:28px}
+header .now{color:#666;font-size:20px}
+header .sp{flex:1}
+#msg{color:#c00;font-size:17px}
+.btn{font:inherit;font-size:20px;font-weight:bold;padding:10px 22px;border:0;border-radius:10px;background:#111;color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(420px,40%) 1fr;gap:16px;padding:16px 22px}
+.left{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:#fff;border-radius:14px;padding:12px 16px;cursor:pointer;border:3px solid transparent;transition:border-color .15s;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.card:hover{border-color:#b9cdf7}
+.card.sel{border-color:#0b57d0}
+.card .t{font-size:18px;color:#555;line-height:1.25}
+.card .n{font-size:34px;font-weight:bold;line-height:1.2;white-space:nowrap}
+.card .s{font-size:15px;color:#888}
+.card.off .n{color:#aaa;font-size:26px}
+.total{flex:none;background:#0b57d0;color:#fff;padding:16px 22px}
+.total.sel{border-color:#ffb300}
+.total .t{font-size:22px;color:#dfe8fb;font-weight:bold}
+.total .n{font-size:64px}
+.total .s{color:#cdd9f5;font-size:17px}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:1fr;gap:12px}
+.right{display:flex;flex-direction:column;gap:12px;min-height:0}
+.panel{background:#fff;border-radius:14px;padding:14px 18px;min-height:0}
+.chart{flex:none;height:38%;display:flex;flex-direction:column}
+.chart .hd{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.chart .hd b{font-size:24px}
+.chart .hd span{font-size:19px;color:#333}
+.chart .hd span em{font-style:normal;font-weight:bold;color:#0b57d0}
+.bars{flex:1;min-height:0;display:flex;align-items:flex-end;gap:3px;margin-top:10px;border-bottom:2px solid #ccd3dd;position:relative}
+.bar{flex:1;background:#8fb0ee;border-radius:4px 4px 0 0;position:relative;min-height:1px}
+.bar.wk0{background:#e58f8f}.bar.wk6{background:#7da2e6}
+.bar.today{background:#0b57d0}
+.bar:hover{background:#ffb300}
+.bar:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#222;color:#fff;font-size:16px;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:2;margin-bottom:4px}
+.xl{display:flex;gap:3px;font-size:13px;color:#777;margin-top:4px}
+.xl span{flex:1;text-align:center;overflow:hidden}
+.table{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.table .hd{padding:12px 18px;font-size:22px;font-weight:bold;border-bottom:1px solid #e3e7ee}
+.table .hd small{font-size:16px;color:#777;font-weight:normal;margin-left:10px}
+.tw{flex:1;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:18px}
+th,td{padding:8px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #eef0f4}
+th{position:sticky;top:0;background:#f6f8fb;font-size:15px;color:#444;font-weight:bold;z-index:1;line-height:1.25}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:inherit}
+th:first-child{background:#f6f8fb;z-index:2}
+tbody tr{background:#fff}
+tbody tr:hover{background:#fff7e0}
+td.tot{font-weight:bold;color:#0b57d0;background:#f3f7ff}
+th.tot{color:#0b57d0}
+td.na{color:#bbb}
+th.sel,td.sel{outline:2px solid #0b57d0;outline-offset:-2px}
+tr.sat td:first-child{color:#1a5fd0}
+tr.sun td:first-child{color:#d02020}
+tr.sum td{background:#eef3fd;font-weight:bold;position:sticky;bottom:0}
+.info{font-size:22px;text-align:center;margin:auto;color:#666}
+</style>
+</head>
+<body>
+<header>
+  <h1>오늘 광고비</h1>
+  <span class="now" id="now"></span>
+  <span class="sp"></span>
+  <span id="msg"></span>
+  <button class="btn" id="btn" onclick="load(true)">지금 새로고침</button>
+</header>
+<main>
+  <section class="left" id="left"><div class="info">불러오는 중...</div></section>
+  <section class="right">
+    <div class="panel chart" id="chart"><div class="info">불러오는 중...</div></div>
+    <div class="panel table"><div class="hd">날짜별 광고비<small>칸을 누르면 위 그래프가 바뀝니다</small></div><div class="tw" id="tw"></div></div>
+  </section>
+</main>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyj_-34swAjSretsIP1IQea1pK3AV6XyTGZgC3GdOoEnxvmAV1el3i2cNrVOSTvU3c7mQ/exec';
+var KEY='';
+try{var u=new URL(location.href);if(u.searchParams.get('k'))localStorage.setItem('adkey',u.searchParams.get('k'));KEY=u.searchParams.get('k')||localStorage.getItem('adkey')||'';}catch(e){}
+var NOW=[], HIST=[], SEL=-1, WD=['일','월','화','수','목','금','토'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function num(s){var n=String(s==null?'':s).replace(/[^0-9.-]/g,'');return n===''?null:Number(n);}
+function f(n){return n.toLocaleString('ko-KR');}
+function hm(t){t=String(t||'');var x=t.split(' ');return x.length>1?x[1]:t;}
+function today(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10);}
+function names(){return NOW.slice(0,-1).map(function(r){return r.name;});}
+function short(nm){return esc(nm).replace(' (','<br>(');}
+function val(row,i){ // i=-1 total
+  if(i<0){var t=0,any=false;for(var k in row.v){var x=num(row.v[k]);if(x!==null){t+=x;any=true;}}return any?t:null;}
+  var nm=names()[i];return (nm in row.v)?(num(row.v[nm])||0):null;
+}
+function drawLeft(){
+  var tot=NOW[NOW.length-1], h='';
+  h+='<div class="card total'+(SEL<0?' sel':'')+'" onclick="pick(-1)"><div class="t">오늘 광고비 합계</div><div class="n">'+f(num(tot.cost)||0)+'원</div><div class="s">광고를 누르면 오른쪽에 지난 기록이 나옵니다</div></div><div class="grid">';
+  NOW.slice(0,-1).forEach(function(r,i){
+    var c=num(r.cost);
+    h+='<div class="card'+(c===null?' off':'')+(SEL===i?' sel':'')+'" onclick="pick('+i+')"><div class="t">'+short(r.name)+'</div><div class="n">'+(c===null?'연결 전':f(c)+'원')+'</div><div class="s">'+(r.time?'기준 '+esc(hm(r.time)):'&nbsp;')+'</div></div>';
+  });
+  document.getElementById('left').innerHTML=h+'</div>';
+}
+function drawChart(){
+  var el=document.getElementById('chart');
+  if(!HIST.length){el.innerHTML='<div class="info">기록 불러오는 중...</div>';return;}
+  var title=SEL<0?'전체 합계':NOW[SEL].name;
+  var rows=HIST.slice(0,30).reverse(), vals=rows.map(function(r){return val(r,SEL);});
+  var max=Math.max.apply(null,vals.map(function(v){return v||0;}))||1;
+  var s7=0,s30=0,n7=0,td=today();
+  HIST.slice(0,30).forEach(function(r,k){var v=val(r,SEL);if(v!==null){s30+=v;if(k<7){s7+=v;}}
+    if(k>0&&k<8&&v!==null)n7++;});
+  var y7=0;HIST.slice(1,8).forEach(function(r){var v=val(r,SEL);if(v!==null)y7+=v;});
+  var h='<div class="hd"><b>'+esc(title)+'</b><span>최근 7일 <em>'+f(s7)+'원</em></span><span>30일 <em>'+f(s30)+'원</em></span><span>하루 평균(어제까지 7일) <em>'+f(n7?Math.round(y7/n7):0)+'원</em></span></div><div class="bars">';
+  rows.forEach(function(r,k){
+    var v=vals[k],wd=new Date(r.date+'T00:00:00Z').getUTCDay();
+    var cls=r.date===td?' today':(wd===0?' wk0':(wd===6?' wk6':''));
+    h+='<div class="bar'+cls+'" style="height:'+((v||0)/max*100)+'%" data-tip="'+r.date.slice(5).replace('-','/')+' ('+WD[wd]+') '+(v===null?'기록 없음':f(v)+'원')+'"></div>';
+  });
+  h+='</div><div class="xl">';
+  rows.forEach(function(r,k){h+='<span>'+(k%3===rows.length%3-1||k===rows.length-1?Number(r.date.slice(8)):'')+'</span>';});
+  el.innerHTML=h+'</div>';
+}
+function drawTable(){
+  var tw=document.getElementById('tw');
+  if(!HIST.length){tw.innerHTML='<div class="info">기록 불러오는 중...</div>';return;}
+  var ns=names(), td=today();
+  var h='<table><thead><tr><th>날짜</th><th class="tot'+(SEL<0?' sel':'')+'" onclick="pick(-1)" style="cursor:pointer">합계</th>';
+  ns.forEach(function(n,i){h+='<th class="'+(SEL===i?'sel':'')+'" onclick="pick('+i+')" style="cursor:pointer">'+short(n)+'</th>';});
+  h+='</tr></thead><tbody>';
+  var sums=[];for(var i=-1;i<ns.length;i++)sums[i+1]=0;
+  HIST.slice(0,30).forEach(function(r,k){
+    var wd=new Date(r.date+'T00:00:00Z').getUTCDay();
+    h+='<tr class="'+(wd===6?'sat':(wd===0?'sun':''))+'"><td>'+r.date.slice(5).replace('-','월 ')+'일 ('+WD[wd]+')'+(r.date===td?' 오늘':'')+'</td>';
+    for(var i=-1;i<ns.length;i++){
+      var v=val(r,i);if(v!==null)sums[i+1]+=v;
+      h+='<td class="'+(i<0?'tot':'')+(v===null?' na':'')+(SEL===i?' sel':'')+'">'+(v===null?'-':f(v))+'</td>';
+    }
+    h+='</tr>';
+  });
+  h+='<tr class="sum"><td>30일 합계</td>';
+  sums.forEach(function(s,j){h+='<td class="'+(j===0?'tot':'')+'">'+f(s)+'</td>';});
+  tw.innerHTML=h+'</tr></tbody></table>';
+}
+function pick(i){SEL=i;drawLeft();drawChart();drawTable();}
+function stamp(){var d=new Date(Date.now()+9*3600000);document.getElementById('now').textContent=(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 ('+WD[d.getUTCDay()]+') '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' 기준';}
+function get(q){return fetch(API+'?json=1'+q+'&key='+encodeURIComponent(KEY)).then(function(r){return r.json();}).then(function(d){if(d&&d.error)throw new Error(d.error);return d;});}
+function load(refresh){
+  var b=document.getElementById('btn'),m=document.getElementById('msg');
+  if(!KEY){document.getElementById('left').innerHTML='<div class="info">열쇠가 없습니다.<br>받으신 링크로 한 번 열어 주세요.</div>';return;}
+  if(refresh){b.disabled=true;b.textContent='가져오는 중...';}
+  get(refresh?'&refresh=1':'').then(function(d){
+    NOW=d;if(SEL>=NOW.length-1)SEL=-1;drawLeft();stamp();m.textContent='';
+    return get('&hist=1');
+  }).then(function(h){HIST=h.rows||[];drawChart();drawTable();})
+  .catch(function(e){m.textContent='불러오기 실패: '+e.message;})
+  .then(function(){b.disabled=false;b.textContent='지금 새로고침';});
+}
+load(false);
+setInterval(function(){load(false);},300000);
+</script>
+</body>
+</html>
