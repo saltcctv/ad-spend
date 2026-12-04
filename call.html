@@ -206,7 +206,7 @@ function render(){
 
 let soloMode = false, soloBase = "";
 let lastSpeech = Date.now(), idleWarn = "";
-const IDLE_LIMIT_MS = { solo: 2 * 60000, call: 3 * 60000 };
+const IDLE_LIMIT_MS = { solo: 60000, call: 60000 };
 setInterval(() => {
   if (!running) { if (idleWarn) { idleWarn = ""; showMoney(); } return; }
   const limit = soloMode ? IDLE_LIMIT_MS.solo : IDLE_LIMIT_MS.call;
