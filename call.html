@@ -110,7 +110,10 @@ async function saveDrive(){
 }
 function showMoney(){
   const cost = (callMs + sessMs) / 3600000 * PRICE_PER_HOUR;
-  $("money").textContent = "💰 " + balTxt + "   |   이번 통화 약 $" + cost.toFixed(4) + " (약 " + Math.max(0, Math.round(cost * 1450)) + "원)" + (saveTxt ? "   |   " + saveTxt : "");
+  const esc = (x) => String(x).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  const bal = balTxt.indexOf("Soniox 잔액 $") === 0 ? esc(balTxt) + " " : "";
+  $("money").innerHTML = "💰 " + bal + '<a href="https://console.soniox.com/" target="soniox" style="color:#067647">Soniox 잔액 보기 ↗</a>' +
+    "   |   이번 통화 약 $" + cost.toFixed(4) + " (약 " + Math.max(0, Math.round(cost * 1450)) + "원)" + (saveTxt ? "   |   " + esc(saveTxt) : "");
 }
 async function loadBalance(){
   const key = getKey(); if (!key) { balTxt = "잔액: 열쇠 없음"; showMoney(); return; }
