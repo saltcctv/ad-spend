@@ -38,6 +38,7 @@
   .mini { font-size: 13px !important; padding: 4px 8px !important; border-radius: 6px !important; background: #2a2a2a; color: #ddd; border: 1px solid #555; }
   #footer { position: fixed; left: 0; right: 0; bottom: 0; background: #f9fafb; border-top: 1px solid #ddd; font-size: 12px; color: #666; padding: 3px 20px; display: flex; gap: 14px; align-items: center; z-index: 5; }
   #footer a, #footer button { font-size: 12px; color: #067647; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
+  #footer a.soniox { background: #067647; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 5px 14px; border-radius: 8px; }
   .hint { font-size: 17px; color: #555; }
 </style>
 </head>
@@ -86,7 +87,7 @@
   </div>
 </div>
 <div id="log"></div>
-<div id="footer"><span id="keyState">열쇠 없음</span><button id="keyShow">열쇠 바꾸기</button><a href="https://console.soniox.com/" target="soniox">Soniox 잔액 보기 ↗</a></div>
+<div id="footer"><span id="keyState">열쇠 없음</span><button id="keyShow">열쇠 바꾸기</button><a class="soniox" href="https://console.soniox.com/" target="soniox">💰 Soniox 잔액 보기 ↗</a></div>
 
 <script>
 const WS_URL = "wss://stt-rt.soniox.com/transcribe-websocket";
