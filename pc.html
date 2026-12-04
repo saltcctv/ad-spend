@@ -33,7 +33,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:40% minmax(0,1fr);ga
 .total .t{font-size:22px;color:#dfe8fb;font-weight:bold}
 .total .n{font-size:64px}
 .total .s{color:#cdd9f5;font-size:17px}
-.grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:1fr;gap:12px}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
 .right{min-width:0;display:flex;flex-direction:column;gap:12px;min-height:0}
 .panel{background:#fff;border-radius:14px;padding:14px 18px;min-height:0}
 .chart{flex:none;height:38%;display:flex;flex-direction:column}
@@ -94,6 +94,37 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 .xl{font-size:11px;gap:2px}
 .table{display:none}
 }
+.card{position:relative}
+.hb{position:absolute;top:6px;right:6px;width:38px;height:38px;border:0;border-radius:10px;background:#e8eefc;color:#0b57d0;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.hb:hover{background:#0b57d0;color:#fff}
+.card .t{padding-right:34px}.total .t,.total .n{padding-right:70px}
+.hb svg{width:62%;height:62%}
+.total .hb{top:50%;transform:translateY(-50%);right:14px;width:60px;height:60px;background:rgba(255,255,255,.22);color:#fff}
+.total .hb:hover{background:#fff;color:#0b57d0}
+#hv{display:none;position:fixed;inset:0;background:#fff;z-index:20;flex-direction:column}
+#hv.on{display:flex}
+#hv .top{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;background:#0b57d0;color:#fff}
+#hv .top .ttl{flex:1;font-size:24px;font-weight:bold;line-height:1.25}
+#hv .top button{font:inherit;font-size:20px;font-weight:bold;padding:10px 20px;border:0;border-radius:10px;background:#fff;color:#0b57d0;cursor:pointer}
+#hv .sum{flex:none;padding:10px 18px;font-size:20px;color:#333;background:#eef3fd;border-bottom:1px solid #ddd}
+#hv .lst{flex:1;overflow:auto}
+#hv .it{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid #eee;font-size:22px}
+#hv .it:hover{background:#fff7e0}
+#hv .it .d{color:#444}
+#hv .it .a{font-weight:bold;font-size:26px}
+#hv .it.sat .d{color:#1a5fd0}
+#hv .it.sun .d{color:#d02020}
+#hv .it.na .a{color:#bbb;font-weight:normal;font-size:20px}
+@media (max-width:900px){
+.hb{top:4px;right:4px;width:clamp(26px,min(7vw,5.2vh),40px);height:clamp(26px,min(7vw,5.2vh),40px);border-radius:8px}
+.total .hb{right:10px;width:clamp(32px,min(10vw,8vh),56px);height:clamp(32px,min(10vw,8vh),56px)}
+.card .t{padding-right:clamp(28px,min(7vw,5.2vh),42px)}
+#hv .top .ttl{font-size:20px}
+#hv .top button{font-size:18px;padding:8px 16px}
+#hv .sum{font-size:17px;padding:8px 14px}
+#hv .it{font-size:20px;padding:10px 16px}
+#hv .it .a{font-size:24px}
+}
 .info{font-size:22px;text-align:center;margin:auto;color:#666}
 </style>
 </head>
@@ -112,10 +143,13 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
     <div class="panel table"><div class="hd">날짜별 광고비<small>칸을 누르면 위 그래프가 바뀝니다</small></div><div class="tw" id="tw"></div></div>
   </section>
 </main>
+<div id="hv"><div class="top"><div class="ttl"></div><button onclick="closeHist()">닫기</button></div><div class="sum"></div><div class="lst"></div></div>
 <script>
 var API='https://script.google.com/macros/s/AKfycbyj_-34swAjSretsIP1IQea1pK3AV6XyTGZgC3GdOoEnxvmAV1el3i2cNrVOSTvU3c7mQ/exec';
 var KEY='';
 try{var u=new URL(location.href);if(u.searchParams.get('k'))localStorage.setItem('adkey',u.searchParams.get('k'));KEY=u.searchParams.get('k')||localStorage.getItem('adkey')||'';}catch(e){}
+var ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
+function hb(i){return '<button class="hb" title="지난 광고비 보기" aria-label="지난 광고비 보기" onclick="event.stopPropagation();openHist('+i+')">'+ICON+'</button>';}
 var NOW=[], HIST=[], SEL=-1, WD=['일','월','화','수','목','금','토'];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function num(s){var n=String(s==null?'':s).replace(/[^0-9.-]/g,'');return n===''?null:Number(n);}
@@ -130,10 +164,10 @@ function val(row,i){ // i=-1 total
 }
 function drawLeft(){
   var tot=NOW[NOW.length-1], h='';
-  h+='<div class="card total'+(SEL<0?' sel':'')+'" onclick="pick(-1)"><div class="t">오늘 광고비 합계</div><div class="n">'+f(num(tot.cost)||0)+'원</div><div class="s">광고를 누르면 오른쪽에 지난 기록이 나옵니다</div></div><div class="grid">';
+  h+='<div class="card total'+(SEL<0?' sel':'')+'" onclick="pick(-1)">'+hb(-1)+'<div class="t">오늘 광고비 합계</div><div class="n">'+f(num(tot.cost)||0)+'원</div><div class="s">오른쪽 버튼을 누르면 날짜별 지난 기록이 나옵니다</div></div><div class="grid">';
   NOW.slice(0,-1).forEach(function(r,i){
     var c=num(r.cost);
-    h+='<div class="card'+(c===null?' off':'')+(SEL===i?' sel':'')+'" onclick="pick('+i+')"><div class="t">'+short(r.name)+'</div><div class="n">'+(c===null?'연결 전':f(c)+'원')+'</div><div class="s">'+(r.time?'기준 '+esc(hm(r.time)):'&nbsp;')+'</div></div>';
+    h+='<div class="card'+(c===null?' off':'')+(SEL===i?' sel':'')+'" onclick="pick('+i+')">'+hb(i)+'<div class="t">'+short(r.name)+'</div><div class="n">'+(c===null?'연결 전':f(c)+'원')+'</div><div class="s">'+(r.time?'기준 '+esc(hm(r.time)):'&nbsp;')+'</div></div>';
   });
   document.getElementById('left').innerHTML=h+'</div>';
 }
@@ -188,10 +222,32 @@ function load(refresh){
   get(refresh?'&refresh=1':'').then(function(d){
     NOW=d;if(SEL>=NOW.length-1)SEL=-1;drawLeft();stamp();m.textContent='';
     return get('&hist=1');
-  }).then(function(h){HIST=h.rows||[];drawChart();drawTable();})
+  }).then(function(h){HIST=h.rows||[];drawChart();drawTable();var hv=document.getElementById('hv');if(hv.classList.contains('on'))fillHist(Number(hv.dataset.i));})
   .catch(function(e){m.textContent='불러오기 실패: '+e.message;})
   .then(function(){b.disabled=false;b.textContent='지금 새로고침';});
 }
+function openHist(i){
+  var hv=document.getElementById('hv'),title=i<0?'오늘 광고비 합계':NOW[i].name;
+  hv.dataset.i=i;
+  hv.querySelector('.ttl').textContent=title+' · 지난 광고비';
+  hv.classList.add('on');
+  if(!HIST.length){hv.querySelector('.sum').textContent='';hv.querySelector('.lst').innerHTML='<div class="it"><span class="d">불러오는 중...</span></div>';
+    get('&hist=1').then(function(h){HIST=h.rows||[];drawChart();drawTable();if(hv.classList.contains('on'))fillHist(Number(hv.dataset.i));})
+    .catch(function(e){hv.querySelector('.lst').innerHTML='<div class="it"><span class="d">불러오기 실패: '+esc(e.message)+'</span></div>';});
+  } else fillHist(i);
+}
+function fillHist(i){
+  var hv=document.getElementById('hv'),td=today(),h='',s7=0,s30=0;
+  HIST.forEach(function(r,k){
+    var v=val(r,i),wd=new Date(r.date+'T00:00:00Z').getUTCDay();
+    if(v!==null){if(k<7)s7+=v;if(k<30)s30+=v;}
+    h+='<div class="it'+(wd===6?' sat':(wd===0?' sun':''))+(v===null?' na':'')+'"><span class="d">'+r.date.slice(5).replace('-','월 ')+'일 ('+WD[wd]+')'+(r.date===td?' 오늘':'')+'</span><span class="a">'+(v===null?'기록 없음':f(v)+'원')+'</span></div>';
+  });
+  hv.querySelector('.lst').innerHTML=h||'<div class="it"><span class="d">기록이 아직 없습니다</span></div>';
+  hv.querySelector('.sum').textContent='최근 7일 합계 '+f(s7)+'원 · 30일 합계 '+f(s30)+'원';
+}
+function closeHist(){document.getElementById('hv').classList.remove('on');}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeHist();});
 load(false);
 setInterval(function(){load(false);},300000);
 </script>
