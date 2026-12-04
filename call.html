@@ -59,6 +59,7 @@
   <div style="margin-bottom:8px"><b>열쇠(API 키)</b> — 처음 한 번만 붙여 넣으면 이 PC에 기억됩니다. 다른 곳으로 보내지 않습니다.</div>
   <input id="keyInput" type="password" placeholder="여기에 Soniox 열쇠를 붙여 넣으세요">
   <button id="keySave">저장</button>
+  <button id="keyCancel">취소 (예전 열쇠 그대로)</button>
 </div>
 
 <div class="bar">
@@ -87,7 +88,7 @@
   </div>
 </div>
 <div id="log"></div>
-<div id="footer"><span id="keyState">열쇠 없음</span><button id="keyShow">열쇠 바꾸기</button><a class="soniox" href="https://console.soniox.com/" target="soniox">💰 Soniox 잔액 보기 ↗</a></div>
+<div id="footer"><span id="keyState">열쇠 없음</span><a class="soniox" href="https://console.soniox.com/" target="soniox">💰 Soniox 잔액 보기 ↗</a><button id="keyShow" style="margin-left:auto">열쇠 바꾸기</button></div>
 
 <script>
 const WS_URL = "wss://stt-rt.soniox.com/transcribe-websocket";
@@ -145,7 +146,8 @@ function showKeyBox(){
   $("status").textContent = has ? "준비됨" : "대기 중"; $("status").className = has ? "ready" : "";
 }
 $("keySave").onclick = () => { const v = $("keyInput").value.trim(); if (!v) return; store("sonioxKey", v); $("keyInput").value = ""; showKeyBox(); };
-$("keyShow").onclick = () => { try { localStorage.removeItem("sonioxKey"); } catch(e){} location.reload(); };
+$("keyShow").onclick = () => { $("keyBox").style.display = ""; $("keyCancel").style.display = getKey() ? "" : "none"; $("keyInput").focus(); window.scrollTo(0, 0); };
+$("keyCancel").onclick = () => { $("keyInput").value = ""; showKeyBox(); };
 
 async function listMics(){
   try {
