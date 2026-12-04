@@ -92,9 +92,9 @@ async function saveDrive(){
   const title = "통화_" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes());
   saveTxt = "드라이브 저장 중…"; showMoney();
   try { const r = await callSaver({ action: "save", key: getKey(), title: title, text: t });
-    if (!r.ok) throw new Error(r.error);
+    if (!r.ok) throw new Error(r.error + " " + (r.detail || ""));
     saveTxt = "✓ 드라이브 저장됨 (" + r.saved + ")"; if (r.balance) balTxt = balText(r.balance);
-  } catch(e) { saveTxt = "⚠ 드라이브 저장 실패 — 「파일로 저장」을 눌러 주세요"; }
+  } catch(e) { saveTxt = "⚠ 드라이브 저장 실패 — 「파일로 저장」을 눌러 주세요"; lastErr = "저장: " + String(e.message || e).slice(0, 150); }
   showMoney();
 }
 function showMoney(){
@@ -105,9 +105,9 @@ async function loadBalance(){
   const key = getKey(); if (!key) { balTxt = "잔액: 열쇠 없음"; showMoney(); return; }
   try {
     const r = await callSaver({ action: "balance", key: key });
-    if (!r.ok) throw new Error(r.error);
-    balTxt = balText(r.balance);
-  } catch(e) { balTxt = "잔액 확인 안 됨"; }
+    if (!r.ok) throw new Error(r.error + " " + (r.detail || ""));
+    balTxt = r.balance ? balText(r.balance) : "잔액은 Soniox 홈페이지에서 확인";
+  } catch(e) { balTxt = "잔액 확인 안 됨"; lastErr = "잔액: " + String(e.message || e).slice(0, 150); }
   showMoney();
 }
 let nRecon = 0, lastErr = "", nEmpty = 0, nSent = 0, nRecv = 0, lastMsg = "", level = 0;
