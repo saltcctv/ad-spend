@@ -51,7 +51,7 @@
 </div>
 
 <div class="bar">
-  <button id="startBtn" class="big" style="min-width:260px">▶ 듣기 시작</button>
+  <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
   <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
   <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
   <label>마이크: <select id="micSel"><option value="">기본 마이크</option></select></label>
@@ -320,7 +320,7 @@ function cleanup(){
   try { if (ws) ws.close(); } catch(e){}
   ws = null; rec = null;
   liveText = ""; render();
-  $("startBtn").textContent = "▶ 듣기 시작"; $("startBtn").classList.remove("stop");
+  $("startBtn").textContent = "📞 고객과 통화"; $("startBtn").classList.remove("stop");
   $("status").textContent = getKey() ? "준비됨" : "대기 중"; $("status").className = getKey() ? "ready" : "";
 }
 $("startBtn").onclick = () => running ? stop() : start(false);
