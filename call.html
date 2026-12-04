@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>통화 받아쓰기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; background: #f4f5f7; color: #111; font-size: 20px; }
+  header { background: #111; color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 24px; margin: 0; }
+  #status { font-size: 20px; padding: 6px 14px; border-radius: 20px; background: #555; }
+  #status.on { background: #d92d20; }
+  #status.ready { background: #1570ef; }
+  .bar { padding: 12px 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; background: #fff; border-bottom: 1px solid #ddd; }
+  button { font-size: 20px; padding: 10px 20px; border-radius: 10px; border: 1px solid #bbb; background: #fff; cursor: pointer; font-family: inherit; }
+  button.big { font-size: 24px; font-weight: bold; padding: 14px 30px; }
+  #startBtn { background: #1570ef; color: #fff; border: none; }
+  #startBtn.stop { background: #d92d20; }
+  select, input { font-size: 18px; padding: 8px; border-radius: 8px; border: 1px solid #bbb; font-family: inherit; }
+  #keyBox { padding: 16px 20px; background: #fff8e6; border-bottom: 1px solid #f0d58a; }
+  #keyBox input { width: 420px; max-width: 100%; }
+  #err { color: #b42318; font-weight: bold; padding: 0 20px; }
+  #speakers { display: flex; gap: 10px; flex-wrap: wrap; }
+  .spk { font-size: 18px; padding: 8px 14px; border-radius: 10px; border: 2px solid; font-weight: bold; }
+  #log { padding: 6px 20px 34vh; }
+  .line { margin: 3px 0; padding: 3px 8px; border-radius: 6px; line-height: 1.45; font-size: var(--fs, 10px); max-width: 85%; border-width: 1px !important; }
+  .line .who { font-size: 0.85em; font-weight: bold; display: inline; margin-right: 6px; }
+  .me { background: #fff; border: 2px solid #222; margin-right: auto; }
+  .me .who { color: #222; }
+  .cust { background: #e6f0ff; border: 2px solid #1570ef; margin-left: auto; }
+  .cust .who { color: #1570ef; }
+  .other { background: #fdf2fa; border: 2px solid #c11574; margin-left: auto; }
+  .other .who { color: #c11574; }
+  .unk { background: #eee; border: 2px dashed #999; }
+  .live { color: #888; }
+  .hint { font-size: 17px; color: #555; }
+</style>
+</head>
+<body>
+<header>
+  <h1>통화 받아쓰기 (나 / 고객 구분)</h1>
+  <span id="status">대기 중</span>
+</header>
+
+<div id="keyBox">
+  <div style="margin-bottom:8px"><b>열쇠(API 키)</b> — 처음 한 번만 붙여 넣으면 이 PC에 기억됩니다. 다른 곳으로 보내지 않습니다.</div>
+  <input id="keyInput" type="password" placeholder="여기에 Soniox 열쇠를 붙여 넣으세요">
+  <button id="keySave">저장</button>
+  <button id="keyShow">열쇠 바꾸기</button>
+</div>
+
+<div class="bar">
+  <button id="startBtn" class="big" style="min-width:260px">▶ 듣기 시작</button>
+  <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
+  <label>마이크: <select id="micSel"><option value="">기본 마이크</option></select></label>
+  <button id="copyBtn">📋 전체 복사</button>
+  <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
+  <button id="saveBtn">💾 파일로 저장</button>
+  <button id="fsDown">글자 작게 −</button>
+  <button id="fsUp">글자 크게 +</button>
+</div>
+
+<div class="bar">
+  <span class="hint">누가 나인가요? 아래 화자 버튼을 누르면 <b>나 ↔ 고객</b>이 바뀝니다 →</span>
+  <div id="speakers"></div>
+</div>
+
+<div id="money" style="padding:8px 20px;font-size:20px;font-weight:bold;background:#ecfdf3;border-bottom:1px solid #abefc6"></div>
+<div id="err"></div>
+<details style="padding:2px 20px;font-size:14px;color:#777"><summary>점검 정보 (문제 생길 때만 열어 보세요)</summary><div id="diag"></div></details>
+<div id="log"></div>
+
+<script>
+const WS_URL = "wss://stt-rt.soniox.com/transcribe-websocket";
+const $ = (id) => document.getElementById(id);
+let ws = null, rec = null, stream = null, running = false;
+let lines = [];          // {spk, text}
+let liveText = "", liveSpk = "";
+let roles = {};          // spk -> "나" | "고객"
+let firstSpk = null;
+let callStart = null;
+let callMs = 0, sessMs = 0, balTxt = "잔액 확인 중…";
+const PRICE_PER_HOUR = 0.12;
+function showMoney(){
+  const cost = (callMs + sessMs) / 3600000 * PRICE_PER_HOUR;
+  $("money").textContent = "💰 " + balTxt + "   |   이번 통화 약 $" + cost.toFixed(4) + " (약 " + Math.max(0, Math.round(cost * 1450)) + "원)";
+}
+async function loadBalance(){
+  const key = getKey(); if (!key) { balTxt = "잔액: 열쇠 없음"; showMoney(); return; }
+  try {
+    const r = await fetch("https://api.soniox.com/v1/organization/balance", { headers: { Authorization: "Bearer " + key } });
+    if (!r.ok) throw new Error(r.status);
+    const b = await r.json();
+    const left = parseFloat(b.available_balance_usd);
+    balTxt = "Soniox 잔액 $" + left.toFixed(2) + " (약 " + Math.round(left * 1450).toLocaleString() + "원)" + (b.autopay_enabled ? " · 자동충전 켜짐" : "");
+  } catch(e) { balTxt = "잔액은 Soniox 홈페이지(console.soniox.com)에서 확인"; }
+  showMoney();
+}
+let nRecon = 0, lastErr = "", nEmpty = 0, nSent = 0, nRecv = 0, lastMsg = "", level = 0;
+function diag(){ $("diag").textContent = "점검: 보낸 소리 " + nSent + "조각 / 받은 응답 " + nRecv + "개 / 마이크 소리크기 " + level + " / 연결 " + (ws ? ["연결중","연결됨","닫는중","닫힘"][ws.readyState] : "없음") + (lastMsg ? " / 마지막: " + lastMsg : "") + " / 재연결 " + nRecon + "번" + (lastErr ? " (" + lastErr + ")" : "") + " / 빈조각 " + nEmpty + " / 녹음기 " + (rec ? rec.state : "없음") + " / 마이크상태 " + (stream ? stream.getAudioTracks().map(t => (t.label || "이름없음") + ":" + t.readyState + (t.muted ? ":소리막힘" : "") + (t.enabled ? "" : ":꺼짐")).join(",") : "없음"); }
+setInterval(diag, 500);
+let usedMic = null, sess = 0, keepTimer = null, wantRun = false;
+
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+function getKey(){ return store("sonioxKey") || ""; }
+
+function showKeyBox(){
+  const has = !!getKey();
+  $("keyInput").style.display = has ? "none" : "";
+  $("keySave").style.display = has ? "none" : "";
+  $("keyShow").style.display = has ? "" : "none";
+  if (has) { $("keyBox").firstElementChild.innerHTML = "<b>열쇠 저장됨 ✓</b> — 이 PC에만 기억되어 있습니다."; $("status").textContent = "준비됨"; $("status").className = "ready"; }
+}
+$("keySave").onclick = () => { const v = $("keyInput").value.trim(); if (!v) return; store("sonioxKey", v); $("keyInput").value = ""; showKeyBox(); };
+$("keyShow").onclick = () => { try { localStorage.removeItem("sonioxKey"); } catch(e){} location.reload(); };
+
+async function listMics(){
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const sel = $("micSel"), saved = sel.value || "";
+    sel.innerHTML = '<option value="">기본 마이크</option>';
+    devs.filter(d => d.kind === "audioinput").forEach(d => {
+      const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || "마이크"; if (d.deviceId === saved) o.selected = true; sel.appendChild(o);
+    });
+  } catch(e){}
+}
+try { localStorage.removeItem("micId"); } catch(e){}
+
+function roleOf(spk){
+  if (!spk) return "모름";
+  if (!roles[spk]) {
+    // 처음 들린 사람 = 고객("여보세요"), 그다음 = 나. 틀리면 버튼으로 바꿈.
+    const used = Object.values(roles);
+    roles[spk] = !used.includes("고객") ? "고객" : (!used.includes("나") ? "나" : "다른 사람");
+    renderSpeakers();
+  }
+  return roles[spk];
+}
+function cls(role){ return role === "나" ? "me" : role === "고객" ? "cust" : role === "다른 사람" ? "other" : "unk"; }
+
+function renderSpeakers(){
+  const box = $("speakers"); box.innerHTML = "";
+  Object.keys(roles).forEach(spk => {
+    const b = document.createElement("button");
+    const r = roles[spk];
+    b.className = "spk"; b.style.borderColor = r === "나" ? "#222" : r === "고객" ? "#1570ef" : "#c11574";
+    b.textContent = "화자" + spk + " = " + r;
+    b.onclick = () => { roles[spk] = r === "나" ? "고객" : "나"; renderSpeakers(); render(); };
+    box.appendChild(b);
+  });
+}
+
+function render(){
+  const atBottom = (window.innerHeight + window.scrollY) >= document.body.scrollHeight - 80;
+  const log = $("log"); log.innerHTML = "";
+  // 같은 사람이 이어 말하면 한 칸으로 묶음
+  const merged = [];
+  lines.forEach(l => { const last = merged[merged.length-1]; if (last && last.spk === l.spk) last.text += l.text; else merged.push({spk: l.spk, text: l.text}); });
+  if (liveText) { const last = merged[merged.length-1]; if (last && last.spk === liveSpk) last.live = liveText; else merged.push({spk: liveSpk, text: "", live: liveText}); }
+  merged.forEach(m => {
+    const role = roleOf(m.spk);
+    const d = document.createElement("div"); d.className = "line " + cls(role);
+    d.innerHTML = '<span class="who"></span><span class="t"></span><span class="live"></span>';
+    d.querySelector(".who").textContent = role + (m.spk ? " (화자" + m.spk + ")" : "");
+    d.querySelector(".t").textContent = m.text;
+    if (m.live) d.querySelector(".live").textContent = m.live;
+    log.appendChild(d);
+  });
+  if (atBottom) window.scrollTo(0, document.body.scrollHeight);
+}
+
+function onTokens(tokens){
+  liveText = ""; liveSpk = "";
+  tokens.forEach(t => {
+    if (t.text === "<end>" || t.text === "<fin>") return;
+    const spk = t.speaker || "";
+    if (t.is_final) {
+      const last = lines[lines.length-1];
+      if (last && last.spk === spk) last.text += t.text; else lines.push({spk, text: t.text});
+    } else { liveText += t.text; liveSpk = spk || liveSpk; }
+  });
+  render();
+}
+
+const ERR_KO = { 408: "잠시 끊겼습니다. 자동으로 다시 연결합니다.", 401: "열쇠가 틀렸습니다. 「열쇠 바꾸기」로 다시 넣어 주세요.", 402: "잔액이 부족합니다. Soniox 충전 상태를 확인해 주세요.", 429: "한도에 걸렸습니다(월 한도 또는 동시 사용 수)." };
+
+async function start(){
+  $("err").textContent = "";
+  const key = getKey();
+  if (!key) { $("err").textContent = "먼저 열쇠를 붙여 넣고 「저장」을 눌러 주세요."; return; }
+  const micId = $("micSel").value;
+  const alive = stream && stream.getTracks().some(t => t.readyState === "live");
+  if (alive && micId !== usedMic) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (!stream || !alive || micId !== usedMic) try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      deviceId: micId ? { exact: micId } : undefined,
+      echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    usedMic = micId;
+  } catch(e) { $("err").textContent = "마이크를 열 수 없습니다. 크롬 주소창 왼쪽에서 마이크 허용을 눌러 주세요. (" + e.name + ")"; return; }
+  stream.getAudioTracks().forEach(t => {
+    t.onended = () => { $("err").textContent = "마이크 연결이 끊겼습니다. 블루투스 마이크가 켜져 있는지 확인하고 F5(새로고침) 후 다시 시작해 주세요."; stream = null; };
+    t.onmute = () => { $("err").textContent = "마이크에서 소리가 안 들어옵니다. 블루투스 마이크 전원·연결을 확인해 주세요."; };
+    t.onunmute = () => { $("err").textContent = ""; };
+  });
+  setTimeout(() => { if (running && nSent === 0) $("err").textContent = "마이크에서 소리가 전혀 안 들어옵니다. 블루투스 마이크가 켜져 있고 윈도우 기본 마이크로 잡혀 있는지 확인한 뒤 F5(새로고침) 해 주세요."; }, 4000);
+  listMics(); meter();
+  wantRun = true;
+  connect(key);
+}
+
+let meterOn = false;
+function meter(){
+  if (meterOn || !stream) return; meterOn = true;
+  try {
+    const ac = new AudioContext(); ac.resume(); const an = ac.createAnalyser(); ac.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    setInterval(() => { an.getByteTimeDomainData(buf); let mx = 0; for (const v of buf) mx = Math.max(mx, Math.abs(v - 128)); level = mx; }, 300);
+  } catch(e){ level = "측정불가"; }
+}
+
+function connect(key){
+  callMs += sessMs; sessMs = 0;
+  sess++;
+  const mySess = sess;
+  ws = new WebSocket(WS_URL, ["soniox-api-key", key]);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({
+      model: "stt-rt-v6",
+      audio_format: "auto",
+      language_hints: ["ko"],
+      enable_speaker_diarization: true,
+      enable_endpoint_detection: true,
+      idle_timeout_ms: 20000
+    }));
+    clearInterval(keepTimer);
+    keepTimer = setInterval(() => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({type: "keepalive"})); } catch(e){} }, 5000);
+    const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+    rec = new MediaRecorder(stream, { mimeType: mime });
+    rec.ondataavailable = (ev) => { if (!ev.data.size) nEmpty++; if (ev.data.size && ws && ws.readyState === 1) { ws.send(ev.data); nSent++; } };
+    rec.start(250);
+    running = true; if (!callStart) callStart = new Date();
+    $("startBtn").textContent = "■ 멈추기"; $("startBtn").classList.add("stop");
+    $("status").textContent = "● 듣는 중"; $("status").className = "on";
+  };
+  ws.onmessage = (ev) => {
+    nRecv++; lastMsg = String(ev.data).slice(0, 80);
+    let m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+    if (m.error_code) {
+      lastErr = m.error_code + " " + (m.error_message || "").slice(0, 40);
+      $("err").textContent = (ERR_KO[m.error_code] || "오류") + " [" + m.error_code + "] " + (m.error_message || "");
+      if (m.error_code === 408 || m.error_code >= 500) { reconnect(mySess); } else { wantRun = false; cleanup(); }
+      return;
+    }
+    if (typeof m.total_audio_proc_ms === "number") { sessMs = m.total_audio_proc_ms; showMoney(); }
+    if (m.tokens) onTokens(m.tokens.map(t => Object.assign({}, t, {speaker: t.speaker ? (mySess > 1 ? mySess + "-" : "") + t.speaker : ""})));
+    if (m.finished) { wantRun = false; cleanup(); }
+  };
+  ws.onerror = () => { $("err").textContent = "연결 오류 — 다시 연결을 시도합니다."; };
+  ws.onclose = () => { if (wantRun && mySess === sess) reconnect(mySess); };
+}
+
+function reconnect(fromSess){
+  if (!wantRun || fromSess !== sess) return;
+  nRecon++;
+  try { if (rec && rec.state !== "inactive") rec.stop(); } catch(e){}
+  clearInterval(keepTimer);
+  const old = ws; ws = null; try { if (old) { old.onclose = null; old.close(); } } catch(e){}
+  $("status").textContent = "다시 연결 중…";
+  setTimeout(() => { if (wantRun && stream) connect(getKey()); }, 500);
+}
+
+function stop(){
+  wantRun = false;
+  if (rec && rec.state !== "inactive") rec.stop();
+  if (ws && ws.readyState === 1) { setTimeout(() => { try { ws.send(""); } catch(e){} }, 400); setTimeout(cleanup, 5000); }
+  else cleanup();
+  $("status").textContent = "마무리 중…";
+}
+function cleanup(){
+  setTimeout(loadBalance, 3000);
+  running = false; wantRun = false; clearInterval(keepTimer);
+  try { if (rec && rec.state !== "inactive") rec.stop(); } catch(e){}
+  try { if (ws) ws.close(); } catch(e){}
+  ws = null; rec = null;
+  liveText = ""; render();
+  $("startBtn").textContent = "▶ 듣기 시작"; $("startBtn").classList.remove("stop");
+  $("status").textContent = getKey() ? "준비됨" : "대기 중"; $("status").className = getKey() ? "ready" : "";
+}
+$("startBtn").onclick = () => running ? stop() : start();
+
+function asText(){
+  const merged = [];
+  lines.forEach(l => { const last = merged[merged.length-1]; if (last && last.spk === l.spk) last.text += l.text; else merged.push({spk: l.spk, text: l.text}); });
+  return merged.map(m => "[" + (roles[m.spk] || "모름") + "] " + m.text.trim()).join("\n");
+}
+$("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText(asText()); $("copyBtn").textContent = "✓ 복사됨"; setTimeout(() => $("copyBtn").textContent = "📋 전체 복사", 1500); } catch(e){ $("err").textContent = "복사가 안 됐습니다."; } };
+$("saveBtn").onclick = () => {
+  const d = callStart || new Date(), p = (n) => String(n).padStart(2, "0");
+  const name = "통화_" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes()) + ".txt";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([asText()], {type: "text/plain;charset=utf-8"})); a.download = name; a.click();
+};
+$("clearBtn").onclick = () => { callMs = 0; sessMs = 0; showMoney(); lines = []; roles = {}; liveText = ""; callStart = running ? new Date() : null; renderSpeakers(); render(); };
+
+let fs = parseInt(store("fontSize") || "10", 10);
+function applyFs(){ document.documentElement.style.setProperty("--fs", fs + "px"); store("fontSize", String(fs)); }
+$("fsDown").onclick = () => { fs = Math.max(8, fs - 1); applyFs(); };
+$("fsUp").onclick = () => { fs = Math.min(30, fs + 2); applyFs(); };
+applyFs();
+$("adviceBtn").onclick = async () => {
+  const t = asText();
+  if (!t.trim()) { $("err").textContent = "아직 받아쓴 대화가 없습니다."; return; }
+  const msg = "솔트CCTV 고객 상담 통화 중입니다. 아래는 지금까지의 통화 받아쓰기입니다([나]=상담원인 저, [고객]=고객).\n" +
+    "고객이 방금 한 말과 상황에 맞춰, 제가 바로 이어서 할 말을 짧게 2~3개만 알려 주세요. 계약으로 이어지도록, 고객이 바쁘거나 끊으려 하면 다음 약속만 잡는 쪽으로요.\n\n" + t;
+  try { await navigator.clipboard.writeText(msg); } catch(e) { $("err").textContent = "복사가 안 됐습니다."; return; }
+  window.open("https://claude.ai/new", "claudeAdvice");
+  $("adviceBtn").textContent = "✓ 복사됨 — Claude 창에 Ctrl+V";
+  setTimeout(() => $("adviceBtn").textContent = "🤖 클로드님에게 조언요청", 4000);
+};
+showKeyBox(); listMics(); showMoney(); loadBalance(); setInterval(loadBalance, 120000);
+</script>
+</body>
+</html>
