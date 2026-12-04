@@ -147,6 +147,8 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 <script>
 var API='https://script.google.com/macros/s/AKfycbyj_-34swAjSretsIP1IQea1pK3AV6XyTGZgC3GdOoEnxvmAV1el3i2cNrVOSTvU3c7mQ/exec';
 var KEY='';
+var VER='20261204b';
+function checkVer(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf("var VER='")>=0&&t.indexOf("var VER='"+VER+"'")<0)location.replace(location.pathname+'?v='+Date.now());}).catch(function(){});}
 try{var u=new URL(location.href);if(u.searchParams.get('k'))localStorage.setItem('adkey',u.searchParams.get('k'));KEY=u.searchParams.get('k')||localStorage.getItem('adkey')||'';}catch(e){}
 var ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
 function hb(i){return '<button class="hb" title="지난 광고비 보기" aria-label="지난 광고비 보기" onclick="event.stopPropagation();openHist('+i+')">'+ICON+'</button>';}
@@ -216,6 +218,7 @@ function pick(i){SEL=i;drawLeft();drawChart();drawTable();}
 function stamp(){var d=new Date(Date.now()+9*3600000);document.getElementById('now').textContent=(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 ('+WD[d.getUTCDay()]+') '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' 기준';}
 function get(q){return fetch(API+'?json=1'+q+'&key='+encodeURIComponent(KEY)).then(function(r){return r.json();}).then(function(d){if(d&&d.error)throw new Error(d.error);return d;});}
 function load(refresh){
+  checkVer();
   var b=document.getElementById('btn'),m=document.getElementById('msg');
   if(!KEY){document.getElementById('left').innerHTML='<div class="info">열쇠가 없습니다.<br>받으신 링크로 한 번 열어 주세요.</div>';return;}
   if(refresh){b.disabled=true;b.textContent='가져오는 중...';}
