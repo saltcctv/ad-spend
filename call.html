@@ -34,6 +34,10 @@
   .other .who { color: #c11574; }
   .unk { background: #eee; border: 2px dashed #999; }
   .live { color: #888; }
+  .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .mini { font-size: 13px !important; padding: 4px 8px !important; border-radius: 6px !important; background: #2a2a2a; color: #ddd; border: 1px solid #555; }
+  #footer { position: fixed; left: 0; right: 0; bottom: 0; background: #f9fafb; border-top: 1px solid #ddd; font-size: 12px; color: #666; padding: 3px 20px; display: flex; gap: 14px; align-items: center; z-index: 5; }
+  #footer a, #footer button { font-size: 12px; color: #067647; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
   .hint { font-size: 17px; color: #555; }
 </style>
 </head>
@@ -41,25 +45,27 @@
 <header>
   <h1>통화 받아쓰기 (나 / 고객 구분)</h1>
   <span id="status">대기 중</span>
+  <div class="tools">
+    <select id="micSel" class="mini" title="마이크"><option value="">기본 마이크</option></select>
+    <button id="copyBtn" class="mini">📋 전체 복사</button>
+    <button id="saveBtn" class="mini">💾 파일로 저장</button>
+    <button id="fsDown" class="mini">글자 −</button>
+    <button id="fsUp" class="mini">글자 +</button>
+  </div>
 </header>
 
-<div id="keyBox">
+<div id="keyBox" style="display:none">
   <div style="margin-bottom:8px"><b>열쇠(API 키)</b> — 처음 한 번만 붙여 넣으면 이 PC에 기억됩니다. 다른 곳으로 보내지 않습니다.</div>
   <input id="keyInput" type="password" placeholder="여기에 Soniox 열쇠를 붙여 넣으세요">
   <button id="keySave">저장</button>
-  <button id="keyShow">열쇠 바꾸기</button>
 </div>
 
 <div class="bar">
   <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
   <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
   <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
-  <label>마이크: <select id="micSel"><option value="">기본 마이크</option></select></label>
-  <button id="copyBtn">📋 전체 복사</button>
   <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
-  <button id="saveBtn">💾 파일로 저장</button>
-  <button id="fsDown">글자 작게 −</button>
-  <button id="fsUp">글자 크게 +</button>
+  <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
 </div>
 
 <div class="bar">
@@ -67,7 +73,6 @@
   <div id="speakers"></div>
 </div>
 
-<div id="money" style="padding:8px 20px;font-size:20px;font-weight:bold;background:#ecfdf3;border-bottom:1px solid #abefc6"></div>
 <div id="err"></div>
 <details style="padding:2px 20px;font-size:14px;color:#777"><summary>점검 정보 (문제 생길 때만 열어 보세요)</summary><div id="diag"></div></details>
 <div id="soloWrap" style="display:none;padding:10px 20px;background:#ecfdf3;border-bottom:2px solid #067647">
@@ -81,6 +86,7 @@
   </div>
 </div>
 <div id="log"></div>
+<div id="footer"><span id="keyState">열쇠 없음</span><button id="keyShow">열쇠 바꾸기</button><a href="https://console.soniox.com/" target="soniox">Soniox 잔액 보기 ↗</a></div>
 
 <script>
 const WS_URL = "wss://stt-rt.soniox.com/transcribe-websocket";
@@ -101,19 +107,18 @@ async function saveDrive(){
   const t = asText(); if (!t.trim()) return;
   const d = callStart || new Date(), p = (n) => String(n).padStart(2, "0");
   const title = "통화_" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes());
-  saveTxt = "드라이브 저장 중…"; showMoney();
+  saveTxt = "저장 중…"; showMoney();
   try { const r = await callSaver({ action: "save", key: getKey(), title: title, text: t });
     if (!r.ok) throw new Error(r.error + " " + (r.detail || ""));
     saveTxt = "✓ 드라이브 저장됨 (" + r.saved + ")"; if (r.balance) balTxt = balText(r.balance);
-  } catch(e) { saveTxt = "⚠ 드라이브 저장 실패 — 「파일로 저장」을 눌러 주세요"; lastErr = "저장: " + String(e.message || e).slice(0, 150); }
+  } catch(e) { saveTxt = "⚠ 드라이브 저장 실패(💾 파일로 저장)"; lastErr = "저장: " + String(e.message || e).slice(0, 150); }
   showMoney();
 }
+let saveTimer = null;
 function showMoney(){
   const cost = (callMs + sessMs) / 3600000 * PRICE_PER_HOUR;
-  const esc = (x) => String(x).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
-  const bal = balTxt.indexOf("Soniox 잔액 $") === 0 ? esc(balTxt) + " " : "";
-  $("money").innerHTML = "💰 " + bal + '<a href="https://console.soniox.com/" target="soniox" style="color:#067647">Soniox 잔액 보기 ↗</a>' +
-    "   |   이번 통화 약 $" + cost.toFixed(4) + " (약 " + Math.max(0, Math.round(cost * 1450)) + "원)" + (saveTxt ? "   |   " + esc(saveTxt) : "");
+  $("money").textContent = "이번 통화 " + Math.max(0, Math.round(cost * 1450)).toLocaleString() + "원" + (saveTxt ? "  " + saveTxt.replace(/ \(.*\)$/, "") : "");
+  if (saveTxt.indexOf("✓") === 0) { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTxt = ""; showMoney(); }, 8000); }
 }
 async function loadBalance(){
   const key = getKey(); if (!key) { balTxt = "잔액: 열쇠 없음"; showMoney(); return; }
@@ -134,10 +139,9 @@ function getKey(){ return store("sonioxKey") || ""; }
 
 function showKeyBox(){
   const has = !!getKey();
-  $("keyInput").style.display = has ? "none" : "";
-  $("keySave").style.display = has ? "none" : "";
-  $("keyShow").style.display = has ? "" : "none";
-  if (has) { $("keyBox").firstElementChild.innerHTML = "<b>열쇠 저장됨 ✓</b> — 이 PC에만 기억되어 있습니다."; $("status").textContent = "준비됨"; $("status").className = "ready"; }
+  $("keyBox").style.display = has ? "none" : "";
+  $("keyState").textContent = has ? "열쇠 저장됨 ✓ (이 PC에만 기억됨)" : "열쇠 없음 — 위 칸에 붙여 넣으세요";
+  $("status").textContent = has ? "준비됨" : "대기 중"; $("status").className = has ? "ready" : "";
 }
 $("keySave").onclick = () => { const v = $("keyInput").value.trim(); if (!v) return; store("sonioxKey", v); $("keyInput").value = ""; showKeyBox(); };
 $("keyShow").onclick = () => { try { localStorage.removeItem("sonioxKey"); } catch(e){} location.reload(); };
@@ -360,7 +364,7 @@ $("adviceBtn").onclick = async () => {
   $("adviceBtn").textContent = "✓ 복사됨 — Claude 창에 Ctrl+V";
   setTimeout(() => $("adviceBtn").textContent = "🤖 클로드님에게 조언요청", 4000);
 };
-showKeyBox(); listMics(); showMoney(); loadBalance(); setInterval(loadBalance, 120000);
+showKeyBox(); listMics(); showMoney();
 </script>
 </body>
 </html>
