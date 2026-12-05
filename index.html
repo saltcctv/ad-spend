@@ -54,7 +54,7 @@ var KEY = '';
 var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
 var HIST = null, NAMES = [];
 // 광고를 멈춘 것은 여기에 이름을 적으면 "광고 중단"으로 표시되고 아래로 내려갑니다
-var STOP = ['틱톡','구글 솔트','메타 솔트 (오케이 CCTV)'];
+var STOP = ['틱톡','구글 솔트','메타 정수기 (현대큐밍)'];
 function isStop(n){return STOP.indexOf(n)>=0;}
 function order(d){var tot=d[d.length-1],a=d.slice(0,-1);return a.filter(function(r){return !isStop(r.name);}).concat(a.filter(function(r){return isStop(r.name);}),[tot]);}
 try {
