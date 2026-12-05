@@ -18,6 +18,9 @@ body{margin:0;padding:8px;font-family:sans-serif;background:#f4f6f8;color:#111;h
 .row{position:relative;background:#fff;border-radius:12px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-height:0}
 .row .t{font-size:min(3.6vw,2dvh);color:#555;line-height:1.2}
 .row .n{font-size:min(7.6vw,4.4dvh);font-weight:bold;line-height:1.15;white-space:nowrap}
+.row.stop{background:#e9ebee}
+.row.stop .t{color:#777}
+.row.stop .n{color:#888;font-size:min(6vw,3.4dvh)}
 .row .s{font-size:min(3.2vw,1.7dvh);color:#888;line-height:1.2}
 button{flex:none;width:100%;font-size:min(4.8vw,2.6dvh);font-weight:bold;padding:min(2.4vw,1.3dvh);border:0;border-radius:12px;background:#111;color:#fff;margin-top:6px}
 .hb{position:absolute;top:6px;right:6px;width:min(10vw,5.6dvh);height:min(10vw,5.6dvh);border:0;border-radius:10px;background:#e8eefc;color:#0b57d0;margin:0;padding:0;display:flex;align-items:center;justify-content:center}
@@ -50,6 +53,10 @@ var API = 'https://script.google.com/macros/s/AKfycbyj_-34swAjSretsIP1IQea1pK3AV
 var KEY = '';
 var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
 var HIST = null, NAMES = [];
+// 광고를 멈춘 것은 여기에 이름을 적으면 "광고 중단"으로 표시되고 아래로 내려갑니다
+var STOP = ['틱톡','구글 솔트','메타 솔트 (오케이 CCTV)'];
+function isStop(n){return STOP.indexOf(n)>=0;}
+function order(d){var tot=d[d.length-1],a=d.slice(0,-1);return a.filter(function(r){return !isStop(r.name);}).concat(a.filter(function(r){return isStop(r.name);}),[tot]);}
 try {
   var u = new URL(location.href);
   if (u.searchParams.get('k')) { localStorage.setItem('adkey', u.searchParams.get('k')); }
@@ -61,12 +68,15 @@ function won(s){var n=String(s).replace(/[^0-9.-]/g,'');if(n==='')return '연결
 function hm(t){t=String(t||'');var x=t.split(' ');return x.length>1?x[1]:t;}
 
 function draw(d){
+  d=order(d);
   var tot=d[d.length-1];
   NAMES=[];
   var h='<div class="total"><div class="t">오늘 광고비 합계</div><div class="n">'+won(tot.cost)+'</div><button class="hb" aria-label="지난 광고비 보기" onclick="openHist(-1)">'+ICON+'</button></div><div class="grid">';
   for(var i=0;i<d.length-1;i++){
     var r=d[i];NAMES.push(r.name);var nm=esc(r.name).replace(' (','<br>(');
-    h+='<div class="row"><button class="hb" aria-label="지난 광고비 보기" onclick="openHist('+i+')">'+ICON+'</button><div class="t">'+nm+'</div><div class="n">'+won(r.cost)+'</div><div class="s">'+(r.time?('기준 '+esc(hm(r.time))):'&nbsp;')+'</div></div>';
+    var st=isStop(r.name), c=String(r.cost==null?'':r.cost).replace(/[^0-9.-]/g,'');
+    var sub=st?((c!==''&&Number(c)>0)?('오늘 '+won(c)):'&nbsp;'):(r.time?('기준 '+esc(hm(r.time))):'&nbsp;');
+    h+='<div class="row'+(st?' stop':'')+'"><button class="hb" aria-label="지난 광고비 보기" onclick="openHist('+i+')">'+ICON+'</button><div class="t">'+nm+'</div><div class="n">'+(st?'광고 중단':won(r.cost))+'</div><div class="s">'+sub+'</div></div>';
   }
   h+='</div>';
   document.getElementById('list').innerHTML=h;

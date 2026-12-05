@@ -28,6 +28,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:40% minmax(0,1fr);ga
 .card .n{font-size:34px;font-weight:bold;line-height:1.2;white-space:nowrap}
 .card .s{font-size:15px;color:#888}
 .card.off .n{color:#aaa;font-size:26px}
+.card.stop{background:#e9ebee}
+.card.stop .t{color:#777}
+.card.stop .n{color:#888;font-size:26px}
 .total{flex:none;background:#0b57d0;color:#fff;padding:16px 22px}
 .total.sel{border-color:#ffb300}
 .total .t{font-size:22px;color:#dfe8fb;font-weight:bold}
@@ -83,7 +86,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 .grid{gap:6px}
 .card .t{font-size:clamp(11px,min(2.8vw,2vh),16px);line-height:1.15}
 .card .n{font-size:clamp(15px,min(6vw,4.4vh),34px)}
-.card.off .n{font-size:clamp(13px,min(4vw,3vh),24px)}
+.card.off .n,.card.stop .n{font-size:clamp(13px,min(4vw,3vh),24px)}
 .card .s{font-size:clamp(10px,1.6vh,13px)}
 .right{flex:0 0 30%;gap:0}
 .chart{height:100%;padding:8px 10px}
@@ -147,11 +150,14 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 <script>
 var API='https://script.google.com/macros/s/AKfycbyj_-34swAjSretsIP1IQea1pK3AV6XyTGZgC3GdOoEnxvmAV1el3i2cNrVOSTvU3c7mQ/exec';
 var KEY='';
-var VER='20261204b';
+var VER='20261205a';
 function checkVer(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf("var VER='")>=0&&t.indexOf("var VER='"+VER+"'")<0)location.replace(location.pathname+'?v='+Date.now());}).catch(function(){});}
 try{var u=new URL(location.href);if(u.searchParams.get('k'))localStorage.setItem('adkey',u.searchParams.get('k'));KEY=u.searchParams.get('k')||localStorage.getItem('adkey')||'';}catch(e){}
 var ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
 function hb(i){return '<button class="hb" title="지난 광고비 보기" aria-label="지난 광고비 보기" onclick="event.stopPropagation();openHist('+i+')">'+ICON+'</button>';}
+var STOP=['틱톡','구글 솔트','메타 솔트 (오케이 CCTV)']; // 광고 중단한 것 — 이름을 적으면 "광고 중단"으로 표시되고 아래로 내려감
+function isStop(n){return STOP.indexOf(n)>=0;}
+function order(d){var tot=d[d.length-1],a=d.slice(0,-1);return a.filter(function(r){return !isStop(r.name);}).concat(a.filter(function(r){return isStop(r.name);}),[tot]);}
 var NOW=[], HIST=[], SEL=-1, WD=['일','월','화','수','목','금','토'];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function num(s){var n=String(s==null?'':s).replace(/[^0-9.-]/g,'');return n===''?null:Number(n);}
@@ -168,8 +174,9 @@ function drawLeft(){
   var tot=NOW[NOW.length-1], h='';
   h+='<div class="card total'+(SEL<0?' sel':'')+'" onclick="pick(-1)">'+hb(-1)+'<div class="t">오늘 광고비 합계</div><div class="n">'+f(num(tot.cost)||0)+'원</div><div class="s">오른쪽 버튼을 누르면 날짜별 지난 기록이 나옵니다</div></div><div class="grid">';
   NOW.slice(0,-1).forEach(function(r,i){
-    var c=num(r.cost);
-    h+='<div class="card'+(c===null?' off':'')+(SEL===i?' sel':'')+'" onclick="pick('+i+')">'+hb(i)+'<div class="t">'+short(r.name)+'</div><div class="n">'+(c===null?'연결 전':f(c)+'원')+'</div><div class="s">'+(r.time?'기준 '+esc(hm(r.time)):'&nbsp;')+'</div></div>';
+    var c=num(r.cost), st=isStop(r.name);
+    var sub=st?(c?'오늘 '+f(c)+'원':'&nbsp;'):(r.time?'기준 '+esc(hm(r.time)):'&nbsp;');
+    h+='<div class="card'+(st?' stop':(c===null?' off':''))+(SEL===i?' sel':'')+'" onclick="pick('+i+')">'+hb(i)+'<div class="t">'+short(r.name)+'</div><div class="n">'+(st?'광고 중단':(c===null?'연결 전':f(c)+'원'))+'</div><div class="s">'+sub+'</div></div>';
   });
   document.getElementById('left').innerHTML=h+'</div>';
 }
@@ -223,7 +230,7 @@ function load(refresh){
   if(!KEY){document.getElementById('left').innerHTML='<div class="info">열쇠가 없습니다.<br>받으신 링크로 한 번 열어 주세요.</div>';return;}
   if(refresh){b.disabled=true;b.textContent='가져오는 중...';}
   get(refresh?'&refresh=1':'').then(function(d){
-    NOW=d;if(SEL>=NOW.length-1)SEL=-1;drawLeft();stamp();m.textContent='';
+    NOW=order(d);if(SEL>=NOW.length-1)SEL=-1;drawLeft();stamp();m.textContent='';
     return get('&hist=1');
   }).then(function(h){HIST=h.rows||[];drawChart();drawTable();var hv=document.getElementById('hv');if(hv.classList.contains('on'))fillHist(Number(hv.dataset.i));})
   .catch(function(e){m.textContent='불러오기 실패: '+e.message;})
