@@ -39,6 +39,7 @@
   header #vu { width: 230px; height: 11px; border-radius: 6px; }
   header #vu #vuTxt { display: none; }
   header #vu #vuTicks { opacity: .35; }
+  header #vu #vuPeak { background: #9aa0a6; opacity: .6; }
   header #adviceBtn { font-size: 18px; padding: 8px 16px; white-space: nowrap; }
   header h1 { white-space: nowrap; }
   #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; }
@@ -308,7 +309,7 @@ setInterval(() => {
   const now = Date.now();
   if (pct >= vuPeak || now - vuPeakAt > 1500) { vuPeak = pct; vuPeakAt = now; }
   $("vuFill").style.width = pct + "%";
-  $("vuFill").style.background = pct > 90 ? "#f04438" : pct > 72 ? "#fdb022" : "#12b76a";
+  $("vuFill").style.background = "#7d8590";   // 눈에 덜 띄는 회색
   $("vuPeak").style.left = "calc(" + vuPeak + "% - 3px)";
   if (pct > 12) vuQuietSince = now;
   const suspended = vuAc && vuAc.state !== "running";
