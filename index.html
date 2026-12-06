@@ -27,6 +27,11 @@ button{flex:none;width:100%;font-size:min(4.8vw,2.6dvh);font-weight:bold;padding
 .hb svg{width:62%;height:62%}
 .total{position:relative}
 .total .hb{top:50%;right:12px;transform:translateY(-50%);width:min(14vw,8dvh);height:min(14vw,8dvh);background:rgba(255,255,255,.22);color:#fff}
+.ck{position:absolute;top:calc(8px + min(10vw,5.6dvh));right:6px;min-width:min(10vw,5.6dvh);text-align:center;line-height:1.05;color:#0b57d0;font-weight:bold;font-size:min(5vw,2.8dvh);white-space:nowrap}
+.ck small{display:block;font-size:.62em;font-weight:normal;color:#666}
+.total .hb{top:min(2.4vw,1.4dvh);transform:none}
+.total .ck{top:calc(min(2.4vw,1.4dvh) + min(14vw,8dvh) + 2px);right:12px;min-width:min(14vw,8dvh);color:#fff;font-size:min(4.8vw,2.6dvh)}
+.total .ck small{color:#dbe6ff}
 #hv{display:none;position:fixed;inset:0;background:#fff;z-index:9;flex-direction:column}
 #hv.on{display:flex}
 #hv .top{flex:none;display:flex;align-items:center;gap:8px;padding:12px 14px;background:#0b57d0;color:#fff}
@@ -65,18 +70,19 @@ try {
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function won(s){var n=String(s).replace(/[^0-9.-]/g,'');if(n==='')return '연결 전';return Number(n).toLocaleString('ko-KR')+'원';}
+function ck(r){var c=String(r.clicks==null?'':r.clicks).replace(/[^0-9]/g,'');return c===''?'':'<div class="ck"><small>클릭</small>'+Number(c).toLocaleString('ko-KR')+'</div>';}
 function hm(t){t=String(t||'');var x=t.split(' ');return x.length>1?x[1]:t;}
 
 function draw(d){
   d=order(d);
   var tot=d[d.length-1];
   NAMES=[];
-  var h='<div class="total"><div class="t">오늘 광고비 합계</div><div class="n">'+won(tot.cost)+'</div><button class="hb" aria-label="지난 광고비 보기" onclick="openHist(-1)">'+ICON+'</button></div><div class="grid">';
+  var h='<div class="total"><div class="t">오늘 광고비 합계</div><div class="n">'+won(tot.cost)+'</div><button class="hb" aria-label="지난 광고비 보기" onclick="openHist(-1)">'+ICON+'</button>'+ck(tot)+'</div><div class="grid">';
   for(var i=0;i<d.length-1;i++){
     var r=d[i];NAMES.push(r.name);var nm=esc(r.name).replace(' (','<br>(');
     var st=isStop(r.name), c=String(r.cost==null?'':r.cost).replace(/[^0-9.-]/g,'');
     var sub=st?((c!==''&&Number(c)>0)?('오늘 '+won(c)):'&nbsp;'):(r.time?('기준 '+esc(hm(r.time))):'&nbsp;');
-    h+='<div class="row'+(st?' stop':'')+'"><button class="hb" aria-label="지난 광고비 보기" onclick="openHist('+i+')">'+ICON+'</button><div class="t">'+nm+'</div><div class="n">'+(st?'광고 중단':won(r.cost))+'</div><div class="s">'+sub+'</div></div>';
+    h+='<div class="row'+(st?' stop':'')+'"><button class="hb" aria-label="지난 광고비 보기" onclick="openHist('+i+')">'+ICON+'</button>'+(st?'':ck(r))+'<div class="t">'+nm+'</div><div class="n">'+(st?'광고 중단':won(r.cost))+'</div><div class="s">'+sub+'</div></div>';
   }
   h+='</div>';
   document.getElementById('list').innerHTML=h;
