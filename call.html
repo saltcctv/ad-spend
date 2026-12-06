@@ -7,18 +7,7 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; background: #f4f5f7; color: #111; font-size: 20px; }
-  header { background: #111; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #fff; border-top: 2px solid #ccc; box-shadow: 0 -3px 10px rgba(0,0,0,.08); }
-  #mainBar { flex-wrap: nowrap; }
-  header #vu { width: 230px; height: 42px; }
-  header #adviceBtn { font-size: 18px; padding: 8px 16px; white-space: nowrap; }
-  header h1 { white-space: nowrap; }
-  #mainBar button.half { font-size: 18px; font-weight: bold; padding: 7px 14px; white-space: nowrap; }
-  #soloInner { position: relative; }
-  #soloBox { width: 100%; height: 160px; font-size: 20px; font-family: inherit; padding: 10px 10px 56px; border-radius: 8px; border: 1px solid #067647; display: block; }
-  #soloTools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; align-items: center; }
-  #soloTools button { font-size: 17px; padding: 6px 14px; }
-  #soloLive { position: absolute; left: 12px; bottom: 14px; right: 330px; color: #888; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  header { background: #111; color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header h1 { font-size: 24px; margin: 0; }
   #status { font-size: 20px; padding: 6px 14px; border-radius: 20px; background: #555; }
   #status.on { background: #d92d20; }
@@ -33,8 +22,8 @@
   #keyBox input { width: 420px; max-width: 100%; }
   #err { color: #b42318; font-weight: bold; padding: 0 20px; }
   #speakers { display: flex; gap: 10px; flex-wrap: wrap; }
-  .spk { font-size: 17px; padding: 6px 10px; white-space: nowrap; border-radius: 10px; border: 2px solid; font-weight: bold; }
-  #log { padding: 6px 20px 260px; }
+  .spk { font-size: 18px; padding: 8px 14px; border-radius: 10px; border: 2px solid; font-weight: bold; }
+  #log { padding: 6px 20px 34vh; }
   .line { margin: 3px 0; padding: 3px 8px; border-radius: 6px; line-height: 1.45; font-size: var(--fs, 10px); max-width: 85%; border-width: 1px !important; }
   .line .who { font-size: 0.85em; font-weight: bold; display: inline; margin-right: 6px; }
   .me { background: #fff; border: 2px solid #222; margin-right: auto; }
@@ -47,7 +36,7 @@
   .live { color: #888; }
   .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .mini { font-size: 13px !important; padding: 4px 8px !important; border-radius: 6px !important; background: #2a2a2a; color: #ddd; border: 1px solid #555; }
-  #footer { background: #f9fafb; border-top: 1px solid #ddd; font-size: 12px; color: #666; padding: 3px 20px; display: flex; gap: 14px; align-items: center; }
+  #footer { position: fixed; left: 0; right: 0; bottom: 0; background: #f9fafb; border-top: 1px solid #ddd; font-size: 12px; color: #666; padding: 3px 20px; display: flex; gap: 14px; align-items: center; z-index: 5; }
   #footer a, #footer button { font-size: 12px; color: #067647; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
   #footer a.soniox { background: #067647; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 5px 14px; border-radius: 8px; }
   .hint { font-size: 17px; color: #555; }
@@ -59,54 +48,53 @@
 </style>
 </head>
 <body>
-<!-- 맨 위: 통화 내용 (나 / 고객) -->
+<header>
+  <h1>통화 받아쓰기 (나 / 고객 구분)</h1>
+  <span id="status">대기 중</span>
+  <div class="tools">
+    <select id="micSel" class="mini" title="마이크"><option value="">기본 마이크</option></select>
+    <button id="copyBtn" class="mini">📋 전체 복사</button>
+    <button id="saveBtn" class="mini">💾 파일로 저장</button>
+    <button id="fsDown" class="mini">글자 −</button>
+    <button id="fsUp" class="mini">글자 +</button>
+  </div>
+</header>
+
 <div id="keyBox" style="display:none">
   <div style="margin-bottom:8px"><b>열쇠(API 키)</b> — 처음 한 번만 붙여 넣으면 이 PC에 기억됩니다. 다른 곳으로 보내지 않습니다.</div>
   <input id="keyInput" type="password" placeholder="여기에 Soniox 열쇠를 붙여 넣으세요">
   <button id="keySave">저장</button>
   <button id="keyCancel">취소 (예전 열쇠 그대로)</button>
 </div>
-<div id="log"></div>
 
-<!-- 아래쪽 고정: 혼잣말하기 → 버튼줄 → 맨 아랫줄 -->
-<div id="dock">
-  <div id="err"></div>
-  <div id="soloWrap" style="display:none;padding:8px 20px;background:#ecfdf3;border-bottom:2px solid #067647">
-    <div id="soloInner">
-      <textarea id="soloBox"></textarea>
-      <span id="soloLive"></span>
-      <div id="soloTools">
-        <button id="soloCopy" style="background:#067647;color:#fff;border:none;font-weight:bold">📋 복사</button>
-        <button id="soloClear">🧹 비우기</button>
-        <button id="soloHide">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="bar" id="mainBar">
-    <button id="startBtn" class="half">📞 고객과 통화</button>
-    <button id="soloBtn" class="half" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
-    <button id="clearBtn" class="half" style="font-weight:normal">🧹 지우기</button>
-    <div id="speakers" title="화자 버튼을 누르면 나 ↔ 고객이 바뀝니다"></div>
-    <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
-  </div>
-
-  <header>
-    <h1>통화 받아쓰기 (나 / 고객 구분)</h1>
-    <span id="status">대기 중</span>
-    <div class="tools" style="margin-left:0">
-      <select id="micSel" class="mini" title="마이크" style="max-width:260px"><option value="">기본 마이크</option></select>
-      <button id="copyBtn" class="mini">📋 전체 복사</button>
-      <button id="saveBtn" class="mini">💾 파일로 저장</button>
-      <button id="fsDown" class="mini">글자 −</button>
-      <button id="fsUp" class="mini">글자 +</button>
-    </div>
-    <div id="vu" title="마이크로 들어오는 소리 크기 (누르면 다시 켜짐)"><div id="vuFill"></div><div id="vuTicks"></div><div id="vuPeak"></div><span id="vuTxt">🎙 마이크 소리</span></div>
-    <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
-  </header>
-
-  <div id="footer"><span id="keyState">열쇠 없음</span><a class="soniox" href="https://console.soniox.com/" target="soniox">💰 Soniox 잔액 보기 ↗</a><details style="font-size:12px;color:#777"><summary>점검 정보</summary><div id="diag"></div></details><button id="keyShow" style="margin-left:auto">열쇠 바꾸기</button></div>
+<div class="bar">
+  <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
+  <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
+  <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
+  <div id="vu" title="마이크로 들어오는 소리 크기 (누르면 다시 켜짐)"><div id="vuFill"></div><div id="vuTicks"></div><div id="vuPeak"></div><span id="vuTxt">🎙 마이크 소리</span></div>
+  <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
+  <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
 </div>
+
+<div class="bar">
+  <span class="hint">누가 나인가요? 아래 화자 버튼을 누르면 <b>나 ↔ 고객</b>이 바뀝니다 →</span>
+  <div id="speakers"></div>
+</div>
+
+<div id="err"></div>
+<details style="padding:2px 20px;font-size:14px;color:#777"><summary>점검 정보 (문제 생길 때만 열어 보세요)</summary><div id="diag"></div></details>
+<div id="soloWrap" style="display:none;padding:10px 20px;background:#ecfdf3;border-bottom:2px solid #067647">
+  <div style="font-weight:bold;margin-bottom:6px">🎤 혼자 말하기 — 말한 내용이 아래에 글로 써집니다. 고쳐 쓸 수도 있습니다. (크롬 자체 받아쓰기 · 무료 · 소니옥스 요금 안 나감)</div>
+  <textarea id="soloBox" style="width:100%;height:160px;font-size:20px;font-family:inherit;padding:10px;border-radius:8px;border:1px solid #067647"></textarea>
+  <div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap">
+    <button id="soloCopy" style="background:#067647;color:#fff;border:none;font-weight:bold">📋 복사</button>
+    <button id="soloClear">🧹 비우기</button>
+    <button id="soloHide">닫기</button>
+    <span id="soloLive" style="color:#888;font-size:18px"></span>
+  </div>
+</div>
+<div id="log"></div>
+<div id="footer"><span id="keyState">열쇠 없음</span><a class="soniox" href="https://console.soniox.com/" target="soniox">💰 Soniox 잔액 보기 ↗</a><button id="keyShow" style="margin-left:auto">열쇠 바꾸기</button></div>
 
 <script>
 const WS_URL = "wss://stt-rt.soniox.com/transcribe-websocket";
@@ -479,10 +467,6 @@ $("adviceBtn").onclick = async () => {
   setTimeout(() => $("adviceBtn").textContent = "🤖 클로드님에게 조언요청", 4000);
 };
 showKeyBox(); listMics(); showMoney();
-// 아래 고정 영역 높이만큼 대화 칸 아래 여백을 맞춤 (마지막 줄이 가려지지 않게)
-function fitDock(){ const atBottom = (window.innerHeight + window.scrollY) >= document.body.scrollHeight - 80; $("log").style.paddingBottom = ($("dock").offsetHeight + 16) + "px"; if (atBottom) window.scrollTo(0, document.body.scrollHeight); }
-try { new ResizeObserver(fitDock).observe($("dock")); } catch(e){ setInterval(fitDock, 500); }
-fitDock();
 </script>
 </body>
 </html>
