@@ -36,6 +36,9 @@
   .live { color: #888; }
   .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .mini { font-size: 13px !important; padding: 4px 8px !important; border-radius: 6px !important; background: #2a2a2a; color: #ddd; border: 1px solid #555; }
+  header #vu { width: 230px; height: 42px; }
+  header #adviceBtn { font-size: 18px; padding: 8px 16px; white-space: nowrap; }
+  header h1 { white-space: nowrap; }
   #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; }
   #footer { background: #f9fafb; border-top: 1px solid #ddd; font-size: 12px; color: #666; padding: 3px 20px; display: flex; gap: 14px; align-items: center; }
   #footer a, #footer button { font-size: 12px; color: #067647; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
@@ -61,8 +64,6 @@
   <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
   <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
   <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
-  <div id="vu" title="마이크로 들어오는 소리 크기 (누르면 다시 켜짐)"><div id="vuFill"></div><div id="vuTicks"></div><div id="vuPeak"></div><span id="vuTxt">🎙 마이크 소리</span></div>
-  <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
   <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
 </div>
 
@@ -88,6 +89,8 @@
 <header>
   <h1>통화 받아쓰기 (나 / 고객 구분)</h1>
   <span id="status">대기 중</span>
+  <div id="vu" title="마이크로 들어오는 소리 크기 (누르면 다시 켜짐)"><div id="vuFill"></div><div id="vuTicks"></div><div id="vuPeak"></div><span id="vuTxt">🎙 마이크 소리</span></div>
+  <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
   <div class="tools">
     <select id="micSel" class="mini" title="마이크"><option value="">기본 마이크</option></select>
     <button id="copyBtn" class="mini">📋 전체 복사</button>
