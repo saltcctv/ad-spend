@@ -165,7 +165,7 @@ function checkVer(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})
 try{var u=new URL(location.href);if(u.searchParams.get('k'))localStorage.setItem('adkey',u.searchParams.get('k'));KEY=u.searchParams.get('k')||localStorage.getItem('adkey')||'';}catch(e){}
 var ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
 function hb(i){return '<button class="hb" title="지난 광고비 보기" aria-label="지난 광고비 보기" onclick="event.stopPropagation();openHist('+i+')">'+ICON+'</button>';}
-var STOP=['틱톡','구글 솔트','메타 정수기 (현대큐밍)']; // 광고 중단한 것 — 이름을 적으면 "광고 중단"으로 표시되고 아래로 내려감
+var STOP=['틱톡','구글 솔트','메타 솔트 (오케이 CCTV)','메타 정수기 (현대큐밍)']; // 광고 중단한 것 — 이름을 적으면 "광고 중단"으로 표시되고 아래로 내려감
 function isStop(n){return STOP.indexOf(n)>=0;}
 function order(d){var tot=d[d.length-1],a=d.slice(0,-1);return a.filter(function(r){return !isStop(r.name);}).concat(a.filter(function(r){return isStop(r.name);}),[tot]);}
 var NOW=[], HIST=[], SEL=-1, WD=['일','월','화','수','목','금','토'];
