@@ -40,6 +40,11 @@
   #footer a, #footer button { font-size: 12px; color: #067647; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
   #footer a.soniox { background: #067647; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 5px 14px; border-radius: 8px; }
   .hint { font-size: 17px; color: #555; }
+  #vu { position: relative; width: 300px; height: 46px; border-radius: 10px; border: 1px solid #bbb; background: #1d1d1d; overflow: hidden; cursor: pointer; }
+  #vuFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #12b76a; transition: width 60ms linear; }
+  #vuPeak { position: absolute; top: 0; bottom: 0; width: 3px; left: 0; background: #fff; opacity: .8; }
+  #vuTicks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 29px, rgba(0,0,0,.35) 29px 30px); }
+  #vuTxt { position: absolute; left: 10px; top: 0; bottom: 0; display: flex; align-items: center; color: #fff; font-size: 17px; font-weight: bold; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -66,6 +71,7 @@
   <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
   <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
   <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
+  <div id="vu" title="마이크로 들어오는 소리 크기 (누르면 다시 켜짐)"><div id="vuFill"></div><div id="vuTicks"></div><div id="vuPeak"></div><span id="vuTxt">🎙 마이크 소리</span></div>
   <button id="adviceBtn" style="background:#7a2e0e;color:#fff;border:none;font-weight:bold">🤖 클로드님에게 조언요청</button>
   <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
 </div>
@@ -260,20 +266,50 @@ async function start(solo){
     t.onunmute = () => { $("err").textContent = ""; };
   });
   setTimeout(() => { if (running && nSent === 0) $("err").textContent = "마이크에서 소리가 전혀 안 들어옵니다. 블루투스 마이크가 켜져 있고 윈도우 기본 마이크로 잡혀 있는지 확인한 뒤 F5(새로고침) 해 주세요."; }, 4000);
-  listMics(); meter();
+  listMics(); vuStart();
   wantRun = true;
   connect(key);
 }
 
-let meterOn = false;
-function meter(){
-  if (meterOn || !stream) return; meterOn = true;
+// ── 마이크 소리 크기 막대 (지우기 옆) — 받아쓰기를 안 해도 늘 움직임 ──
+let vuStream = null, vuMic = null, vuAc = null, vuAn = null, vuBuf = null, vuPeak = 0, vuPeakAt = 0, vuQuietSince = Date.now();
+async function vuStart(){
+  const micId = $("micSel").value;
+  if (vuStream && vuMic === micId && vuStream.getAudioTracks().some(t => t.readyState === "live")) { if (vuAc) vuAc.resume(); return; }
   try {
-    const ac = new AudioContext(); ac.resume(); const an = ac.createAnalyser(); ac.createMediaStreamSource(stream).connect(an);
-    const buf = new Uint8Array(an.fftSize);
-    setInterval(() => { an.getByteTimeDomainData(buf); let mx = 0; for (const v of buf) mx = Math.max(mx, Math.abs(v - 128)); level = mx; }, 300);
-  } catch(e){ level = "측정불가"; }
+    const s2 = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: micId ? { exact: micId } : undefined, echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    if (vuStream) vuStream.getTracks().forEach(t => t.stop());
+    vuStream = s2; vuMic = micId;
+    if (!vuAc) vuAc = new AudioContext();
+    vuAc.resume();
+    vuAn = vuAc.createAnalyser(); vuAn.fftSize = 1024; vuBuf = new Float32Array(vuAn.fftSize);
+    vuAc.createMediaStreamSource(vuStream).connect(vuAn);
+    vuQuietSince = Date.now();
+    listMics();
+  } catch(e) { $("vuTxt").textContent = "🎙 마이크 허용 필요 (눌러 주세요)"; }
 }
+function vuName(){ const t = vuStream && vuStream.getAudioTracks()[0]; const n = t ? (t.label || "마이크") : "마이크"; return n.replace(/^(기본값|Default) - /, "").replace(/\s*\(.*$/, "").slice(0, 16); }
+setInterval(() => {
+  if (!vuAn) return;
+  vuAn.getFloatTimeDomainData(vuBuf);
+  let sum = 0, mx = 0; for (const v of vuBuf) { sum += v * v; mx = Math.max(mx, Math.abs(v)); }
+  const rms = Math.sqrt(sum / vuBuf.length);
+  const db = 20 * Math.log10(rms + 1e-8);               // -60dB(조용) ~ 0dB(최대)
+  const pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+  level = Math.round(mx * 128);
+  const now = Date.now();
+  if (pct >= vuPeak || now - vuPeakAt > 1500) { vuPeak = pct; vuPeakAt = now; }
+  $("vuFill").style.width = pct + "%";
+  $("vuFill").style.background = pct > 90 ? "#f04438" : pct > 72 ? "#fdb022" : "#12b76a";
+  $("vuPeak").style.left = "calc(" + vuPeak + "% - 3px)";
+  if (pct > 12) vuQuietSince = now;
+  const suspended = vuAc && vuAc.state !== "running";
+  $("vuTxt").textContent = suspended ? "🎙 화면을 한 번 눌러 주세요" : (now - vuQuietSince > 8000 ? "🎙 " + vuName() + " · 소리 없음" : "🎙 " + vuName());
+}, 60);
+$("vu").onclick = () => { if (vuAc) vuAc.resume(); vuStart(); };
+document.addEventListener("click", () => { if (vuAc && vuAc.state !== "running") vuAc.resume(); });
+$("micSel").addEventListener("change", vuStart);
+try { navigator.permissions.query({ name: "microphone" }).then(p => { if (p.state === "granted") vuStart(); }); } catch(e){}
 
 function connect(key){
   callMs += sessMs; sessMs = 0;
