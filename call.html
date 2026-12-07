@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; background: #f4f5f7; color: #111; font-size: 20px; }
+  html, body { height: 100%; }
+  body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; margin: 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; background: #f4f5f7; color: #111; font-size: 20px; }
   header { background: #111; color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header h1 { font-size: 24px; margin: 0; }
   #status { font-size: 20px; padding: 6px 14px; border-radius: 20px; background: #555; }
@@ -23,7 +24,10 @@
   #err { color: #b42318; font-weight: bold; padding: 0 20px; }
   #speakers { display: flex; gap: 10px; flex-wrap: wrap; }
   .spk { font-size: 18px; padding: 8px 14px; border-radius: 10px; border: 2px solid; font-weight: bold; }
-  #log { padding: 6px 20px 34vh; min-height: 0; }
+  #top { flex: none; max-height: 45vh; overflow-y: auto; }
+  #log { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 20px 4px; }
+  #gap { flex: none; height: 70px; background: #f4f5f7; }
+  #dockBar { border-top: 1px solid #ddd; }
   .line { margin: 3px 0; padding: 3px 8px; border-radius: 6px; line-height: 1.45; font-size: var(--fs, 10px); max-width: 85%; border-width: 1px !important; }
   .line .who { font-size: 0.85em; font-weight: bold; display: inline; margin-right: 6px; }
   .me { background: #fff; border: 2px solid #222; margin-right: auto; }
@@ -42,7 +46,7 @@
   header #vu #vuPeak { background: #9aa0a6; opacity: .6; }
   header #adviceBtn { font-size: 18px; padding: 8px 16px; white-space: nowrap; }
   header h1 { white-space: nowrap; }
-  #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; }
+  #dock { flex: none; z-index: 5; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
   #footer { background: #f9fafb; border-top: 1px solid #ddd; font-size: 12px; color: #666; padding: 3px 20px; display: flex; gap: 14px; align-items: center; }
   #footer a, #footer button { font-size: 12px; color: #067647; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
   #footer a.soniox { background: #067647; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 5px 14px; border-radius: 8px; }
@@ -56,18 +60,12 @@
 </head>
 <body>
 
+<div id="top">
 <div id="keyBox" style="display:none">
   <div style="margin-bottom:8px"><b>열쇠(API 키)</b> — 처음 한 번만 붙여 넣으면 이 PC에 기억됩니다. 다른 곳으로 보내지 않습니다.</div>
   <input id="keyInput" type="password" placeholder="여기에 Soniox 열쇠를 붙여 넣으세요">
   <button id="keySave">저장</button>
   <button id="keyCancel">취소 (예전 열쇠 그대로)</button>
-</div>
-
-<div class="bar">
-  <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
-  <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
-  <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
-  <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
 </div>
 
 <div class="bar">
@@ -87,8 +85,16 @@
     <span id="soloLive" style="color:#888;font-size:18px"></span>
   </div>
 </div>
+</div><!-- /top -->
 <div id="log"></div>
+<div id="gap"></div>
 <div id="dock">
+<div class="bar" id="dockBar">
+  <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
+  <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
+  <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
+  <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
+</div>
 <header>
   <h1>통화 받아쓰기 (나 / 고객 구분)</h1>
   <span id="status">대기 중</span>
@@ -161,7 +167,7 @@ function showKeyBox(){
   $("status").textContent = has ? "준비됨" : "대기 중"; $("status").className = has ? "ready" : "";
 }
 $("keySave").onclick = () => { const v = $("keyInput").value.trim(); if (!v) return; store("sonioxKey", v); $("keyInput").value = ""; showKeyBox(); };
-$("keyShow").onclick = () => { $("keyBox").style.display = ""; $("keyCancel").style.display = getKey() ? "" : "none"; $("keyInput").focus(); window.scrollTo(0, 0); };
+$("keyShow").onclick = () => { $("keyBox").style.display = ""; $("keyCancel").style.display = getKey() ? "" : "none"; $("keyInput").focus(); $("top").scrollTop = 0; };
 $("keyCancel").onclick = () => { $("keyInput").value = ""; showKeyBox(); };
 
 async function listMics(){
@@ -201,7 +207,7 @@ function renderSpeakers(){
 }
 
 function render(){
-  const atBottom = (window.innerHeight + window.scrollY) >= document.body.scrollHeight - 80;
+  const L = $("log"); const atBottom = (L.clientHeight + L.scrollTop) >= L.scrollHeight - 80;
   const log = $("log"); log.innerHTML = "";
   // 같은 사람이 이어 말하면 한 칸으로 묶음
   const merged = [];
@@ -216,7 +222,7 @@ function render(){
     if (m.live) d.querySelector(".live").textContent = m.live;
     log.appendChild(d);
   });
-  if (atBottom) window.scrollTo(0, document.body.scrollHeight);
+  if (atBottom) L.scrollTop = L.scrollHeight;
 }
 
 let soloMode = false, soloBase = "";
@@ -476,8 +482,7 @@ $("adviceBtn").onclick = async () => {
   setTimeout(() => $("adviceBtn").textContent = "🤖 클로드님에게 조언요청", 4000);
 };
 showKeyBox(); listMics(); showMoney();
-function fitDock(){ $("log").style.paddingBottom = "calc(34vh + " + $("dock").offsetHeight + "px)"; }
-try { new ResizeObserver(fitDock).observe($("dock")); } catch(e){} fitDock();
+
 </script>
 </body>
 </html>
