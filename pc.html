@@ -104,15 +104,16 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 .hb svg{width:62%;height:62%}
 .total .hb{top:50%;transform:translateY(-50%);right:14px;width:60px;height:60px;background:rgba(255,255,255,.22);color:#fff}
 .total .hb:hover{background:#fff;color:#0b57d0}
-.ck{position:absolute;top:48px;right:6px;min-width:38px;text-align:center;line-height:1.05;color:#0b57d0;font-weight:bold;font-size:22px;white-space:nowrap}
-.ck small{display:block;font-size:.62em;font-weight:normal;color:#666}
+.ck{position:absolute;top:48px;right:6px;min-width:38px;text-align:center;line-height:1;color:#0b57d0;font-weight:bold;font-size:44px;white-space:nowrap}
+.ck small{display:block;font-size:15px;font-weight:normal;color:#666}
 .total .hb{top:10px;transform:none}
-.total .ck{top:74px;right:14px;min-width:60px;color:#fff;font-size:26px}
+.total .ck{top:74px;right:14px;min-width:60px;color:#fff;font-size:52px}
 .total .ck small{color:#dbe6ff}
 @media (max-width:900px){
-.ck{top:calc(6px + clamp(26px,min(7vw,5.2vh),40px));right:4px;min-width:clamp(26px,min(7vw,5.2vh),40px);font-size:clamp(13px,min(3.6vw,2.6vh),20px)}
+.ck{top:calc(6px + clamp(26px,min(7vw,5.2vh),40px));right:4px;min-width:clamp(26px,min(7vw,5.2vh),40px);font-size:clamp(26px,min(7.2vw,5.2vh),40px)}
+.ck small{font-size:clamp(11px,min(2.6vw,1.9vh),15px)}
 .total .hb{top:50%;transform:translateY(-50%)}
-.total .ck{top:50%;transform:translateY(-50%);right:calc(20px + clamp(32px,min(10vw,8vh),56px));min-width:0;font-size:clamp(16px,min(4.4vw,3.4vh),28px)}
+.total .ck{top:50%;transform:translateY(-50%);right:calc(20px + clamp(32px,min(10vw,8vh),56px));min-width:0;font-size:clamp(32px,min(8.8vw,6.8vh),56px)}
 }
 #hv{display:none;position:fixed;inset:0;background:#fff;z-index:20;flex-direction:column}
 #hv.on{display:flex}
@@ -128,6 +129,9 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 #hv .it.sat .d{color:#1a5fd0}
 #hv .it.sun .d{color:#d02020}
 #hv .it.na .a{color:#bbb;font-weight:normal;font-size:20px}
+#hv .it .r{display:flex;align-items:baseline;gap:18px}
+#hv .it .c{font-size:22px;color:#0b57d0;font-weight:bold;white-space:nowrap}
+#hv .it .c small{font-size:16px;color:#888;font-weight:normal;margin-right:4px}
 @media (max-width:900px){
 .hb{top:4px;right:4px;width:clamp(26px,min(7vw,5.2vh),40px);height:clamp(26px,min(7vw,5.2vh),40px);border-radius:8px}
 .total .hb{right:10px;width:clamp(32px,min(10vw,8vh),56px);height:clamp(32px,min(10vw,8vh),56px)}
@@ -179,6 +183,11 @@ function short(nm){return esc(nm).replace(' (','<br>(');}
 function val(row,i){ // i=-1 total
   if(i<0){var t=0,any=false;for(var k in row.v){var x=num(row.v[k]);if(x!==null){t+=x;any=true;}}return any?t:null;}
   var nm=names()[i];return (nm in row.v)?(num(row.v[nm])||0):null;
+}
+function clkOf(row,i){ // 2026-12-07 그날 클릭수 (i=-1 합계)
+  var cm=row.c||{};
+  if(i<0){var t=0,any=false;for(var k in cm){t+=Number(cm[k])||0;any=true;}return any?t:null;}
+  var nm=names()[i];return (nm in cm)?(Number(cm[nm])||0):null;
 }
 function ck(r){var c=String(r.clicks==null?'':r.clicks).replace(/[^0-9]/g,'');return c===''?'':'<div class="ck"><small>클릭</small>'+Number(c).toLocaleString('ko-KR')+'</div>';}
 function drawLeft(){
@@ -258,14 +267,15 @@ function openHist(i){
   } else fillHist(i);
 }
 function fillHist(i){
-  var hv=document.getElementById('hv'),td=today(),h='',s7=0,s30=0;
+  var hv=document.getElementById('hv'),td=today(),h='',s7=0,s30=0,c7=0,c30=0,anyC=false;
   HIST.forEach(function(r,k){
     var v=val(r,i),wd=new Date(r.date+'T00:00:00Z').getUTCDay();
     if(v!==null){if(k<7)s7+=v;if(k<30)s30+=v;}
-    h+='<div class="it'+(wd===6?' sat':(wd===0?' sun':''))+(v===null?' na':'')+'"><span class="d">'+r.date.slice(5).replace('-','월 ')+'일 ('+WD[wd]+')'+(r.date===td?' 오늘':'')+'</span><span class="a">'+(v===null?'기록 없음':f(v)+'원')+'</span></div>';
+    var cv=clkOf(r,i); if(cv!==null){anyC=true;if(k<7)c7+=cv;if(k<30)c30+=cv;}
+    h+='<div class="it'+(wd===6?' sat':(wd===0?' sun':''))+(v===null?' na':'')+'"><span class="d">'+r.date.slice(5).replace('-','월 ')+'일 ('+WD[wd]+')'+(r.date===td?' 오늘':'')+'</span><span class="r">'+(cv===null?'':'<span class="c"><small>클릭</small>'+f(cv)+'</span>')+'<span class="a">'+(v===null?'기록 없음':f(v)+'원')+'</span></span></div>';
   });
   hv.querySelector('.lst').innerHTML=h||'<div class="it"><span class="d">기록이 아직 없습니다</span></div>';
-  hv.querySelector('.sum').textContent='최근 7일 합계 '+f(s7)+'원 · 30일 합계 '+f(s30)+'원';
+  hv.querySelector('.sum').textContent='최근 7일 합계 '+f(s7)+'원'+(anyC?' (클릭 '+f(c7)+')':'')+' · 30일 합계 '+f(s30)+'원'+(anyC?' (클릭 '+f(c30)+')':'');
 }
 function closeHist(){document.getElementById('hv').classList.remove('on');}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeHist();});
