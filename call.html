@@ -401,14 +401,14 @@ function cleanup(){
 }
 $("startBtn").onclick = () => running ? stop() : start(false);
 // ── 혼자 말하기: 소니옥스 대신 크롬 자체 받아쓰기(무료, 실시간 상담 도우미와 같은 방식) ──
-let sr = null, srOn = false, srTimer = null, srLast = Date.now(), tlMode = false, tlText = "";
+let sr = null, srOn = false, srTimer = null, srLast = Date.now(), tlMode = false, tlText = "", tlBase = "", tlClosing = false;
 function soloUi(on){
   const tOn = on && tlMode;
   $("tlBtn").textContent = tOn ? "🔴 Typeless 켜짐 (끄기)" : "⌨️ Typeless 켜기";
   $("tlBtn").style.background = tOn ? "#d92d20" : "#b54708";
   if (!tOn) { tlRec(false); $("tlBtn").disabled = false; }
-  $("tlPrev").style.display = (on && tlMode) ? "" : "none";
-  if (!on) { tlText = ""; $("tlPrev").textContent = ""; }
+  $("tlPrev").style.display = "none";
+  if (!on) { tlText = ""; tlClosing = false; }
   if (tlMode) { $("startBtn").disabled = on; $("status").textContent = on ? "● Typeless 미리보기 중" : (getKey() ? "준비됨" : "대기 중"); $("status").className = on ? "on" : (getKey() ? "ready" : ""); return; }
   $("soloBtn").textContent = on ? "■ 혼자 말하기 끝" : "🎤 혼자 말하기";
   $("soloBtn").style.background = on ? "#d92d20" : "#067647";
@@ -435,11 +435,11 @@ function soloStart(preview){
         else live += t;
       }
       srLast = Date.now();
-      if (tlMode) { const all = (tlText + " " + live).trim(); $("tlPrev").textContent = all ? "🎤 듣는 중(미리보기): " + all : ""; }
+      if (tlMode) { if (!tlClosing) { const all = (tlText + " " + live).trim(); const box = $("soloBox"); box.value = tlBase + (tlBase && all ? " " : "") + all; box.scrollTop = box.scrollHeight; } }
       else $("soloLive").textContent = live ? "✏ " + live : "";
     };
     sr.onerror = (e) => {
-      if (tlMode && e.error !== "no-speech" && e.error !== "aborted") $("tlPrev").textContent = "⚠ 미리보기 오류: " + e.error + " (Typeless 받아쓰기는 그대로 됩니다)";
+      if (tlMode && e.error !== "no-speech" && e.error !== "aborted") $("err").textContent = "미리보기 오류: " + e.error + " (Typeless 받아쓰기는 그대로 됩니다)";
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { $("err").textContent = "마이크를 쓸 수 없습니다. 크롬 주소창 왼쪽에서 마이크 허용을 눌러 주세요."; soloStop(); }
       else if (e.error === "audio-capture") { $("err").textContent = "마이크가 안 잡힙니다. 블루투스 마이크 전원과 윈도우 기본 마이크 설정을 확인해 주세요."; soloStop(); }
       else if (e.error === "network") { $("err").textContent = "인터넷 연결이 불안정합니다. 다시 이어서 받아씁니다."; }
@@ -477,7 +477,8 @@ function tlRec(on){
 tlRec(false);
 // Typeless가 다듬은 글을 칸에 넣으면 미리보기는 지우고 '받아쓰는 중' 표시도 끔
 $("soloBox").addEventListener("input", () => {
-  if (srOn && tlMode) { tlText = ""; $("tlPrev").textContent = ""; tlRec(false);
+  if (srOn && tlMode && !tlClosing) { tlBase = $("soloBox").value.replace(/\s*$/, ""); tlText = ""; return; }   // 말하는 중 손으로 고치면 그대로 둠
+  if (srOn && tlMode) { tlText = ""; tlRec(false);
     if ($("tlBtn").disabled) { clearTimeout(tlOffTimer); setTimeout(() => { $("tlBtn").disabled = false; soloStop(); }, 1500); } }
 });
 // Typeless 버튼: 크롬 받아쓰기는 켜지 않고, 글 칸만 열어 커서를 둠 → Insert 키로 Typeless 사용
@@ -492,20 +493,23 @@ let tlOffTimer = null;
 $("tlBtn").onclick = async () => {
   if (srOn && tlMode) {           // ── 끄기: Typeless에 Insert를 보내 글을 넣게 하고, 글이 들어오면 미리보기도 끔
     $("tlBtn").disabled = true; $("tlBtn").textContent = "⏳ 글 정리 중…";
+    tlClosing = true;
+    const box0 = $("soloBox"), draft = box0.value.slice(tlBase.length).trim();
+    box0.value = tlBase + (tlBase ? " " : "");   // 미리보기 글을 빼고, Typeless가 다듬은 글이 그 자리에 들어오게 함
     focusBox();
     const ok = pressInsert();
     if (!ok) $("err").textContent = "Typeless 도우미가 꺼져 있습니다. 클로드사용중\\Typeless도우미\\Typeless도우미_켜기 를 실행하거나 Insert 키를 직접 누르세요.";
     clearTimeout(tlOffTimer);
     tlOffTimer = setTimeout(() => {   // 8초 안에 Typeless 글이 안 오면 회색 칸(크롬 받아쓰기) 글을 대신 넣음
-      const add = tlText.trim();
-      if (add) { const box = $("soloBox"); box.value = (box.value ? box.value.replace(/\s*$/, "") + " " : "") + add; box.scrollTop = box.scrollHeight; }
+      const box = $("soloBox");
+      if (draft) { box.value = box.value.replace(/\s*$/, "") + (box.value.trim() ? " " : "") + draft; box.scrollTop = box.scrollHeight; }
       $("tlBtn").disabled = false; soloStop();
     }, 8000);
     return;
   }
   if (srOn) soloStop();
-  soloStart(true);   // 크롬 받아쓰기로 말하는 동안 회색 칸에 미리보기만 보여 줌(글 칸에는 안 넣음)
-  $("tlPrev").textContent = "🎤 듣고 있어요 — 말하면 여기에 바로 보입니다";
+  tlBase = $("soloBox").value.replace(/\s*$/, ""); tlClosing = false;
+  soloStart(true);   // 말하는 동안 크롬 받아쓰기 글을 입력창에 바로 보여 주고, 끄면 Typeless가 다듬은 글로 바뀜
   focusBox(); window.scrollTo(0, 0);
   const ok = pressInsert();
   if (ok) tlRec(true);
