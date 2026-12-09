@@ -94,7 +94,7 @@
 <div class="bar" id="dockBar">
   <button id="startBtn" class="big" style="min-width:260px">📞 고객과 통화</button>
   <button id="soloBtn" class="big" style="background:#067647;color:#fff;border:none">🎤 혼자 말하기</button>
-  <button id="tlBtn" class="big" style="background:#fffaeb;color:#b54708;border:2px solid #fec84b" title="Typeless 프로그램으로 말해서 쓰기 (Insert 키)">⌨️ Typeless (Insert)</button>
+  <button id="tlBtn" class="big" style="background:#b54708;color:#fff;border:none;font-weight:bold" title="Typeless 프로그램으로 말해서 쓰기 (Insert 키)">⌨️ Typeless 켜기</button>
   <button id="clearBtn" style="font-size:22px">🧹 지우기</button>
   <span id="money" style="margin-left:auto;font-size:17px;font-weight:bold;background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:6px 12px;white-space:nowrap"></span>
 </div>
@@ -403,7 +403,10 @@ $("startBtn").onclick = () => running ? stop() : start(false);
 // ── 혼자 말하기: 소니옥스 대신 크롬 자체 받아쓰기(무료, 실시간 상담 도우미와 같은 방식) ──
 let sr = null, srOn = false, srTimer = null, srLast = Date.now(), tlMode = false, tlText = "";
 function soloUi(on){
-  $("tlBtn").textContent = (on && tlMode) ? "■ Typeless 끝" : "⌨️ Typeless (Insert)";
+  const tOn = on && tlMode;
+  $("tlBtn").textContent = tOn ? "🔴 Typeless 켜짐 (끄기)" : "⌨️ Typeless 켜기";
+  $("tlBtn").style.background = tOn ? "#d92d20" : "#b54708";
+  if (!tOn) tlRec(false);
   $("tlPrev").style.display = (on && tlMode) ? "" : "none";
   if (!on) { tlText = ""; $("tlPrev").textContent = ""; }
   if (tlMode) { $("startBtn").disabled = on; $("status").textContent = on ? "● Typeless 미리보기 중" : (getKey() ? "준비됨" : "대기 중"); $("status").className = on ? "on" : (getKey() ? "ready" : ""); return; }
@@ -462,8 +465,18 @@ function soloStop(){
 $("soloBtn").onclick = () => { if (srOn && tlMode) soloStop(); srOn ? soloStop() : soloStart(false); };
 $("soloCopy").onclick = async () => { try { await navigator.clipboard.writeText($("soloBox").value.trim()); $("soloCopy").textContent = "✓ 복사됨"; setTimeout(() => $("soloCopy").textContent = "📋 복사", 1500); } catch(e){} };
 $("soloClear").onclick = () => { $("soloBox").value = ""; tlText = ""; $("tlPrev").textContent = ""; };
-// Typeless가 다듬은 글을 칸에 넣으면 미리보기는 지움
-$("soloBox").addEventListener("input", () => { if (srOn && tlMode) { tlText = ""; $("tlPrev").textContent = ""; } });
+// Insert 키로 Typeless 받아쓰기 시작/끝 표시
+let tlRecOn = false;
+function tlRec(on){
+  tlRecOn = on;
+  const h = $("tlHint");
+  h.style.background = on ? "#d92d20" : "#fffaeb"; h.style.color = on ? "#fff" : "#b54708";
+  h.innerHTML = on ? "🎙 Typeless 받아쓰는 중… 다 말하면 <u>Insert</u> 한 번 더" : "⌨️ Typeless: <u>Insert</u> 누르고 말하기 → 다 말하면 <u>Insert</u> 한 번 더 (말하는 내용은 회색 칸에 바로 보임)";
+}
+tlRec(false);
+document.addEventListener("keydown", (e) => { if (e.key === "Insert" && srOn && tlMode) tlRec(!tlRecOn); }, true);
+// Typeless가 다듬은 글을 칸에 넣으면 미리보기는 지우고 '받아쓰는 중' 표시도 끔
+$("soloBox").addEventListener("input", () => { if (srOn && tlMode) { tlText = ""; $("tlPrev").textContent = ""; tlRec(false); } });
 // Typeless 버튼: 크롬 받아쓰기는 켜지 않고, 글 칸만 열어 커서를 둠 → Insert 키로 Typeless 사용
 $("tlBtn").onclick = () => {
   if (srOn && tlMode) { soloStop(); return; }
