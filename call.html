@@ -27,6 +27,11 @@
   #top { flex: none; max-height: 45vh; overflow-y: auto; }
   #log { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 20px 4px; }
   #gap { flex: none; height: 70px; background: #f4f5f7; }
+  /* 혼자 말하기·Typeless 쓸 때(고객 통화 아닐 때): 대화 칸을 숨기고 입력창이 화면을 꽉 채움 */
+  body.soloFull #top { flex: 1 1 auto; max-height: none; display: flex; flex-direction: column; }
+  body.soloFull #log, body.soloFull #gap { display: none; }
+  body.soloFull #soloWrap { flex: 1 1 auto; display: flex !important; flex-direction: column; min-height: 0; }
+  body.soloFull #soloBox { flex: 1 1 auto; height: auto !important; min-height: 160px; }
   #dockBar { border-top: 1px solid #ddd; }
   .line { margin: 3px 0; padding: 3px 8px; border-radius: 6px; line-height: 1.45; font-size: var(--fs, 10px); max-width: 85%; border-width: 1px !important; }
   .line .who { font-size: 0.85em; font-weight: bold; display: inline; margin-right: 6px; }
@@ -518,6 +523,9 @@ $("tlBtn").onclick = async () => {
   if (ok) tlRec(true);
   else $("err").textContent = "Typeless 도우미가 꺼져 있습니다. 클로드사용중\\Typeless도우미\\Typeless도우미_켜기 를 실행하거나 Insert 키를 직접 누르세요.";
 };
+// 혼자 말하기 칸이 열리면(고객 통화 중이 아닐 때) 입력창을 크게
+function soloFullCheck(){ const open = $("soloWrap").style.display !== "none"; document.body.classList.toggle("soloFull", open && !(running && !soloMode)); }
+new MutationObserver(soloFullCheck).observe($("soloWrap"), { attributes: true, attributeFilter: ["style"] });
 $("soloHide").onclick = () => { if (srOn && tlMode) soloStop(); if (!(running && soloMode)) $("soloWrap").style.display = "none"; };
 
 function asText(){
