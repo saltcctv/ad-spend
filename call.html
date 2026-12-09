@@ -482,8 +482,15 @@ $("soloBox").addEventListener("input", () => {
 });
 // Typeless 버튼: 크롬 받아쓰기는 켜지 않고, 글 칸만 열어 커서를 둠 → Insert 키로 Typeless 사용
 const HELPER = "http://127.0.0.1:47811/insert";
+async function tryInsert(){ try { const r = await fetch(HELPER + "?t=" + Date.now()); return r.ok; } catch(e){ return false; } }
 async function pressInsert(){
-  try { const r = await fetch(HELPER + "?t=" + Date.now()); return r.ok; } catch(e){ return false; }
+  if (await tryInsert()) return true;
+  // 도우미가 꺼져 있으면 PC에 등록된 typelesshelper:// 로 도우미를 켜고 다시 시도
+  $("tlPrev").textContent = "⏳ Typeless 도우미를 켜는 중… (크롬이 물어보면 '열기'를 눌러 주세요)";
+  const f = document.createElement("iframe"); f.style.display = "none"; f.src = "typelesshelper://start"; document.body.appendChild(f);
+  setTimeout(() => f.remove(), 3000);
+  for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 1000)); if (await tryInsert()) { $("tlPrev").textContent = "🎤 듣고 있어요 — 말하면 여기에 바로 보입니다"; focusBox(); return true; } }
+  return false;
 }
 function focusBox(){ const b = $("soloBox"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
 let tlOffTimer = null;
