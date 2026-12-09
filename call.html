@@ -481,16 +481,11 @@ $("soloBox").addEventListener("input", () => {
     if ($("tlBtn").disabled) { clearTimeout(tlOffTimer); setTimeout(() => { $("tlBtn").disabled = false; soloStop(); }, 1500); } }
 });
 // Typeless 버튼: 크롬 받아쓰기는 켜지 않고, 글 칸만 열어 커서를 둠 → Insert 키로 Typeless 사용
-const HELPER = "http://127.0.0.1:47811/insert";
-async function tryInsert(){ try { const r = await fetch(HELPER + "?t=" + Date.now()); return r.ok; } catch(e){ return false; } }
-async function pressInsert(){
-  if (await tryInsert()) return true;
-  // 도우미가 꺼져 있으면 PC에 등록된 typelesshelper:// 로 도우미를 켜고 다시 시도
-  $("tlPrev").textContent = "⏳ Typeless 도우미를 켜는 중… (크롬이 물어보면 '열기'를 눌러 주세요)";
-  const f = document.createElement("iframe"); f.style.display = "none"; f.src = "typelesshelper://start"; document.body.appendChild(f);
+// Typeless 말하기 키(→)를 PC 도우미(typelesshelper://)가 대신 눌러 줌 — 크롬이 처음 한 번 '열기'를 물어봄
+function pressInsert(){
+  const f = document.createElement("iframe"); f.style.display = "none"; f.src = "typelesshelper://press"; document.body.appendChild(f);
   setTimeout(() => f.remove(), 3000);
-  for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 1000)); if (await tryInsert()) { $("tlPrev").textContent = "🎤 듣고 있어요 — 말하면 여기에 바로 보입니다"; focusBox(); return true; } }
-  return false;
+  return true;
 }
 function focusBox(){ const b = $("soloBox"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
 let tlOffTimer = null;
@@ -498,7 +493,7 @@ $("tlBtn").onclick = async () => {
   if (srOn && tlMode) {           // ── 끄기: Typeless에 Insert를 보내 글을 넣게 하고, 글이 들어오면 미리보기도 끔
     $("tlBtn").disabled = true; $("tlBtn").textContent = "⏳ 글 정리 중…";
     focusBox();
-    const ok = await pressInsert();
+    const ok = pressInsert();
     if (!ok) $("err").textContent = "Typeless 도우미가 꺼져 있습니다. 클로드사용중\\Typeless도우미\\Typeless도우미_켜기 를 실행하거나 Insert 키를 직접 누르세요.";
     clearTimeout(tlOffTimer);
     tlOffTimer = setTimeout(() => {   // 8초 안에 Typeless 글이 안 오면 회색 칸(크롬 받아쓰기) 글을 대신 넣음
@@ -512,7 +507,7 @@ $("tlBtn").onclick = async () => {
   soloStart(true);   // 크롬 받아쓰기로 말하는 동안 회색 칸에 미리보기만 보여 줌(글 칸에는 안 넣음)
   $("tlPrev").textContent = "🎤 듣고 있어요 — 말하면 여기에 바로 보입니다";
   focusBox(); window.scrollTo(0, 0);
-  const ok = await pressInsert();
+  const ok = pressInsert();
   if (ok) tlRec(true);
   else $("err").textContent = "Typeless 도우미가 꺼져 있습니다. 클로드사용중\\Typeless도우미\\Typeless도우미_켜기 를 실행하거나 Insert 키를 직접 누르세요.";
 };
