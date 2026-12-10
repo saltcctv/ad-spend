@@ -93,18 +93,31 @@ function draw(d){
   document.getElementById('list').innerHTML=h;
 }
 
-function load(refresh){
+function getJ(url,ms){
+  var c=window.AbortController?new AbortController():null;
+  var t=setTimeout(function(){if(c)c.abort();},ms);
+  return fetch(url+'&t='+Date.now(),c?{signal:c.signal,cache:'no-store'}:{cache:'no-store'})
+    .then(function(r){clearTimeout(t);return r.json();},function(e){clearTimeout(t);throw new Error(e&&e.name==='AbortError'?'응답이 늦습니다':(e.message||'연결 실패'));});
+}
+function load(refresh,tries){
+  tries=tries||0;
   var b=document.getElementById('btn'), m=document.getElementById('msg');
   if(!KEY){document.getElementById('list').innerHTML='<div class="info">열쇠가 없습니다.<br>받으신 링크로 한 번 열어 주세요.</div>';return;}
-  if(refresh){b.disabled=true;b.textContent='가져오는 중...';}
-  fetch(API+'?json=1&key='+encodeURIComponent(KEY)+(refresh?'&refresh=1':''))
-    .then(function(r){return r.json();})
+  if(tries===0){try{var cd=JSON.parse(localStorage.getItem('adlast')||'null');if(cd&&!window._drawn){draw(cd);m.textContent='저장된 숫자 표시 중 · 새 숫자 받는 중...';}}catch(e){}}
+  b.disabled=true;b.textContent='가져오는 중...';
+  getJ(API+'?json=1&key='+encodeURIComponent(KEY)+(refresh?'&refresh=1':''),15000)
     .then(function(d){
       if(d && d.error){throw new Error(d.error);}
-      draw(d);m.textContent='';
+      draw(d);window._drawn=true;m.textContent='';
+      try{localStorage.setItem('adlast',JSON.stringify(d));}catch(e){}
+      b.disabled=false;b.textContent='지금 새로고침';
     })
-    .catch(function(e){m.textContent='불러오기 실패: '+e.message;})
-    .then(function(){b.disabled=false;b.textContent='지금 새로고침';});
+    .catch(function(e){
+      if(tries<2){m.textContent='다시 시도하는 중... ('+(tries+2)+'/3)';setTimeout(function(){load(refresh,tries+1);},1500);return;}
+      m.textContent='불러오기 실패: '+e.message+' · 아래 버튼을 눌러 주세요';
+      if(!window._drawn&&!localStorage.getItem('adlast'))document.getElementById('list').innerHTML='<div class="info">불러오지 못했습니다.<br>아래 [지금 새로고침]을 눌러 주세요.</div>';
+      b.disabled=false;b.textContent='지금 새로고침';
+    });
 }
 var WD=['일','월','화','수','목','금','토'];
 function openHist(i){
