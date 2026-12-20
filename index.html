@@ -70,7 +70,9 @@ var HIST = null, NAMES = [], PEND = false;
 var STOP = ['구글 솔트','메타 솔트 (오케이 CCTV)','메타 정수기 (현대큐밍)'];
 function isStop(n){return STOP.indexOf(n)>=0;}
 // 화면에서 아예 빼는 것 (시트 기록은 그대로 둠) — 2026-12-17 틱톡 뺌
-var HIDE=['틱톡'];
+var HIDE=['틱톡','구글 솔트']; // 2026-12-20 구글 솔트 자리에 당근 정수기 지방
+var SHOW={'당근 정수기':'당근 정수기 (수도권)','당근 정수기 지방':'당근 정수기 (지방)'};
+function disp(n){return SHOW[n]||n;}
 // 당근: 시트에 '당근 정수기' 숫자가 들어오기 전에는 "연결 준비 중"으로 표시(0원 아님), 들어오면 저절로 금액으로 바뀜
 var DG='당근 정수기';
 function isPend(r){return r.name===DG&&!/[0-9]/.test(String(r.cost==null?'':r.cost));}
@@ -99,7 +101,7 @@ function draw(d){
   NAMES=[];PEND=d.some(isPend);
   var h='<div class="total"><div class="t">오늘 광고비 합계'+(PEND?'<small>(당근 제외)</small>':'')+'</div><div class="n">'+won(tot.cost)+'</div><button class="hb" aria-label="지난 광고비 보기" onclick="openHist(-1)">'+ICON+'</button>'+ck(tot)+'</div><div class="grid">';
   for(var i=0;i<d.length-1;i++){
-    var r=d[i];NAMES.push(r.name);var nm=esc(r.name).replace(' (','<br>(');
+    var r=d[i];NAMES.push(r.name);var nm=esc(disp(r.name)).replace(' (','<br>(');
     var st=isStop(r.name), pd=isPend(r), c=String(r.cost==null?'':r.cost).replace(/[^0-9.-]/g,'');
     var sub=st?((c!==''&&Number(c)>0)?('오늘 '+won(c)):'&nbsp;'):pd?'합계에 안 들어감':(r.time?('기준 '+esc(hm(r.time))):'&nbsp;');
     h+='<div class="row'+(st?' stop':(pd?' pend':''))+'"><button class="hb" aria-label="지난 광고비 보기" onclick="openHist('+i+')">'+ICON+'</button>'+(st?'':ck(r))+'<div class="t">'+nm+'</div><div class="n">'+(st?'광고 중단':(pd?'연결 준비 중':won(r.cost)))+'</div><div class="s">'+sub+'</div></div>';
@@ -138,7 +140,7 @@ var WD=['일','월','화','수','목','금','토'];
 function openHist(i){
   var title = i<0 ? '오늘 광고비 합계' : NAMES[i];
   var hv=document.getElementById('hv');
-  hv.querySelector('.ttl').textContent=title+' · 지난 광고비';
+  hv.querySelector('.ttl').textContent=disp(title)+' · 지난 광고비';
   hv.querySelector('.sum').textContent='';
   hv.querySelector('.lst').innerHTML='<div class="it"><span class="d">불러오는 중...</span></div>';
   hv.classList.add('on');

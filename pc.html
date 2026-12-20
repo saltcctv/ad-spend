@@ -167,7 +167,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px}
 <script>
 var API='https://script.google.com/macros/s/AKfycbyj_-34swAjSretsIP1IQea1pK3AV6XyTGZgC3GdOoEnxvmAV1el3i2cNrVOSTvU3c7mQ/exec';
 var KEY='';
-var VER='20261217a';
+var VER='20261220a';
 function checkVer(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf("var VER='")>=0&&t.indexOf("var VER='"+VER+"'")<0)location.replace(location.pathname+'?v='+Date.now());}).catch(function(){});}
 try{var u=new URL(location.href);if(u.searchParams.get('k'))localStorage.setItem('adkey',u.searchParams.get('k'));KEY=u.searchParams.get('k')||localStorage.getItem('adkey')||'';}catch(e){}
 var ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>';
@@ -175,7 +175,10 @@ function hb(i){return '<button class="hb" title="지난 광고비 보기" aria-l
 var STOP=['구글 솔트','메타 솔트 (오케이 CCTV)','메타 정수기 (현대큐밍)']; // 광고 중단한 것 — 이름을 적으면 "광고 중단"으로 표시되고 아래로 내려감
 function isStop(n){return STOP.indexOf(n)>=0;}
 // 화면에서 아예 빼는 것 (시트 기록은 그대로 둠) — 2026-12-17 틱톡 뺌
-var HIDE=['틱톡'];
+var HIDE=['틱톡','구글 솔트']; // 2026-12-20 구글 솔트 자리에 당근 정수기 지방
+// 화면에 보이는 이름 (시트 이름은 그대로) — 2026-12-20 당근 수도권·지방 나눔
+var SHOW={'당근 정수기':'당근 정수기 (수도권)','당근 정수기 지방':'당근 정수기 (지방)'};
+function disp(n){return SHOW[n]||n;}
 // 당근: 시트에 '당근 정수기' 숫자가 들어오기 전에는 "연결 준비 중"으로 표시(0원 아님), 들어오면 저절로 금액으로 바뀜
 var DG='당근 정수기';
 function isPend(r){return r.name===DG&&!/[0-9]/.test(String(r.cost==null?'':r.cost));}
@@ -195,7 +198,7 @@ function hm(t){t=String(t||'');var x=t.split(' ');return x.length>1?x[1]:t;}
 function today(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10);}
 function pend(i){return i>=0?(!!NOW[i]&&isPend(NOW[i])):NOW.some(isPend);} // i=-1 이면 합계에 당근이 빠져 있는지
 function names(){return NOW.slice(0,-1).map(function(r){return r.name;});}
-function short(nm){return esc(nm).replace(' (','<br>(');}
+function short(nm){return esc(disp(nm)).replace(' (','<br>(');}
 function val(row,i){ // i=-1 total
   if(i<0){var t=0,any=false;for(var k in row.v){var x=num(row.v[k]);if(x!==null){t+=x;any=true;}}return any?t:null;}
   var nm=names()[i];return (nm in row.v)?(num(row.v[nm])||0):null;
@@ -219,8 +222,8 @@ function drawLeft(){
 function drawChart(){
   var el=document.getElementById('chart');
   if(!HIST.length){el.innerHTML='<div class="info">기록 불러오는 중...</div>';return;}
-  if(SEL>=0&&pend(SEL)){el.innerHTML='<div class="hd"><b>'+esc(NOW[SEL].name)+'</b></div><div class="info">당근 광고비는 아직 연결 준비 중입니다</div>';return;}
-  var title=SEL<0?('전체 합계'+(pend(-1)?' (당근 제외)':'')):NOW[SEL].name;
+  if(SEL>=0&&pend(SEL)){el.innerHTML='<div class="hd"><b>'+esc(disp(NOW[SEL].name))+'</b></div><div class="info">당근 광고비는 아직 연결 준비 중입니다</div>';return;}
+  var title=SEL<0?('전체 합계'+(pend(-1)?' (당근 제외)':'')):disp(NOW[SEL].name);
   var rows=HIST.slice(0,30).reverse(), vals=rows.map(function(r){return val(r,SEL);});
   var max=Math.max.apply(null,vals.map(function(v){return v||0;}))||1;
   var s7=0,s30=0,n7=0,td=today();
@@ -274,7 +277,7 @@ function load(refresh){
   .then(function(){b.disabled=false;b.textContent='지금 새로고침';});
 }
 function openHist(i){
-  var hv=document.getElementById('hv'),title=i<0?'오늘 광고비 합계'+(pend(-1)?' (당근 제외)':''):NOW[i].name;
+  var hv=document.getElementById('hv'),title=i<0?'오늘 광고비 합계'+(pend(-1)?' (당근 제외)':''):disp(NOW[i].name);
   hv.dataset.i=i;
   hv.querySelector('.ttl').textContent=title+' · 지난 광고비';
   hv.classList.add('on');
